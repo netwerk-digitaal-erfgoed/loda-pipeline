@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [ ! -d "imports" ]; then 
+   mkdir imports
+fi
+
+if [ ! -d "output" ]; then 
+   mkdir output
+fi
+
 native=false
 if [ "${1:-}" = "--native" ]; then
   native=true
