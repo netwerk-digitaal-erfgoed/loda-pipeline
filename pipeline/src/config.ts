@@ -94,6 +94,8 @@ export interface ApplicationConfig {
   VALIDATION_OUTPUT_DIR: string;
   DISTRIBUTION_BASE: string;
   QUERY_FILES_BASE: string;
+  LOG_LEVEL: string;
+  LOG_FORMAT: string;
   S3_ENDPOINT: string;
   S3_REGION: string;
   S3_BUCKET: string;
@@ -138,6 +140,8 @@ const applicationConfigSchema: JSONSchemaType<
       default:
         'https://github.com/netwerk-digitaal-erfgoed/loda-pipeline/blob/main',
     },
+    LOG_LEVEL: {type: 'string', default: 'info'},
+    LOG_FORMAT: {type: 'string', enum: ['plain', 'pretty'], default: 'pretty'},
     S3_ENDPOINT: {type: 'string', default: 'https://objectstore.surf.nl'},
     S3_REGION: {type: 'string', default: 'default'},
     S3_BUCKET: {type: 'string', default: 'europeana'},

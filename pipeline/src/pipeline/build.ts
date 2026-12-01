@@ -5,7 +5,7 @@ import {createQleverResolvers} from './distribution-resolver.js';
 import {createStages} from './stage.js';
 import {createRdf2EdmTaskRunner, Rdf2EdmWriter} from './rdf2edm-writer.js';
 import {LoggerReporter} from '@lde/pipeline-logger-reporter';
-import pino from 'pino';
+import logger from '../logger.js';
 
 export async function build(pipelineConfig: PipelineConfig): Promise<{
   pipeline: Pipeline;
@@ -34,13 +34,6 @@ export async function build(pipelineConfig: PipelineConfig): Promise<{
     },
     pipelineConfig.overrides,
   );
-
-  const logger = pino({
-    level: process.env.LOG_LEVEL ?? 'debug',
-    transport: process.stdout.isTTY
-      ? {target: 'pino-pretty', options: {colorize: true}}
-      : undefined,
-  });
 
   const writers = new Rdf2EdmWriter(
     createRdf2EdmTaskRunner(pipelineConfig.output.dir, applicationConfig),
