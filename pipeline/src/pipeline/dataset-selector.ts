@@ -1,5 +1,4 @@
 import {readFile} from 'node:fs/promises';
-import path from 'node:path';
 import {Dataset, Distribution} from '@lde/dataset';
 import {Client} from '@lde/dataset-registry-client';
 import {
@@ -8,6 +7,7 @@ import {
   RegistrySelector,
 } from '@lde/pipeline';
 import {Parser, Store} from 'n3';
+import logger from '../logger.js';
 
 const DCAT_PREFIX = 'http://www.w3.org/ns/dcat#';
 const dcat = (term: string) => `${DCAT_PREFIX}${term}`;
@@ -19,8 +19,7 @@ export async function createDatasetSelector(
 ): Promise<DatasetSelector> {
   // Check for a dataset.ttl with supplemental distributions.
   if (datasetFilePath) {
-    const ttlPath = path.resolve(datasetFilePath);
-    const distributions = await readLocalDistributions(ttlPath);
+    const distributions = await readLocalDistributions(datasetFilePath);
 
     if (distributions.length > 0) {
       return new ManualDatasetSelection([

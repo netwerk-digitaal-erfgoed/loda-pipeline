@@ -11,10 +11,13 @@ export async function build(pipelineConfig: PipelineConfig): Promise<{
   pipeline: Pipeline;
   distributionResolver: ImportResolver;
 }> {
+  const datasetFilePath: string | undefined = pipelineConfig.dataset.file
+    ? applicationConfig.getPath(pipelineConfig.dataset.file)
+    : undefined;
   const datasetSelector = await createDatasetSelector(
     new URL(pipelineConfig.dataset.uri),
     new URL(applicationConfig.REGISTRY_ENDPOINT),
-    pipelineConfig.dataset.file,
+    datasetFilePath,
   );
 
   const {distributionResolver, stageOutputResolver} =
@@ -32,7 +35,7 @@ export async function build(pipelineConfig: PipelineConfig): Promise<{
       batchSize: applicationConfig.STAGE_BATCH_SIZE,
       maxConcurrency: applicationConfig.STAGE_MAX_CONCURRENCY,
     },
-    pipelineConfig.overrides,
+    pipelineConfig.overrides?.map(dir => applicationConfig.getPath(dir)),
   );
 
   const writers = new Rdf2EdmWriter(
