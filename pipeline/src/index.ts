@@ -19,11 +19,26 @@ async function main() {
   const datasetName = positionals[0];
   const pipelineConfig: PipelineConfig = await getPipelineConfig(datasetName);
 
-  const {pipeline, distributionResolver} = await build(pipelineConfig);
+  const {pipeline, distributionResolver, statusReporter} =
+    await build(pipelineConfig);
 
   const startedAt = new Date();
   try {
     await pipeline.run();
+    const {status, errors} = statusReporter;
+    if (status === 'skipped') {
+      logger.info('Dataset unchanged since the last run; skipping upload');
+      return;
+    }
+    if (status === 'failed') {
+      if (errors.length === 0) {
+        throw new Error('No triples were generated');
+      }
+      throw new AggregateError(
+        errors,
+        `${errors.length} error(s) during the run`,
+      );
+    }
     await verifyPipelineOutput(pipelineConfig, startedAt);
   } catch (error: unknown) {
     logError('pipeline failed', error);

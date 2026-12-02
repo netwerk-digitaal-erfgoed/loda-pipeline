@@ -8,10 +8,12 @@ import {createRdf2EdmTaskRunner, Rdf2EdmWriter} from './rdf2edm-writer.js';
 import {LoggerReporter} from '@lde/pipeline-logger-reporter';
 import logger from '../logger.js';
 import {computePipelineVersion} from './version.js';
+import {StatusAwareReporter} from './status-reporter.js';
 
 export async function build(pipelineConfig: PipelineConfig): Promise<{
   pipeline: Pipeline;
   distributionResolver: ImportResolver;
+  statusReporter: StatusAwareReporter;
 }> {
   const datasetFilePath: string | undefined = pipelineConfig.dataset.file
     ? applicationConfig.getPath(pipelineConfig.dataset.file)
@@ -57,6 +59,8 @@ export async function build(pipelineConfig: PipelineConfig): Promise<{
     applicationConfig.RDF2EDM_IMAGE,
   );
 
+  const statusReporter = new StatusAwareReporter();
+
   const pipeline = new Pipeline({
     name: pipelineConfig.name,
     datasetSelector,
@@ -67,10 +71,13 @@ export async function build(pipelineConfig: PipelineConfig): Promise<{
       stageOutputResolver,
       outputDir: applicationConfig.getPath(applicationConfig.STAGE_OUTPUT_DIR),
     },
-    reporter: new LoggerReporter(logger.child({component: 'pipeline'})),
+    reporter: [
+      new LoggerReporter(logger.child({component: 'pipeline'})),
+      statusReporter,
+    ],
     provenanceStore,
     pipelineVersion,
   });
 
-  return {pipeline, distributionResolver};
+  return {pipeline, distributionResolver, statusReporter};
 }
