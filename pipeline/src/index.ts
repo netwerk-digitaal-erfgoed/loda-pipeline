@@ -3,6 +3,7 @@ import pino from 'pino';
 import {getPipelineConfig, PipelineConfig} from './config.js';
 import {build} from './pipeline/build.js';
 import {upload} from './upload/upload.js';
+import logger from './logger.js';
 
 async function main() {
   const {positionals, values} = parseArgs({
@@ -12,6 +13,7 @@ async function main() {
 
   if (positionals.length !== 1) {
     console.error('Usage: npm run pipeline:start -- <name> [--upload]');
+    return;
   }
   const datasetName = positionals[0];
   const pipelineConfig: PipelineConfig = await getPipelineConfig(datasetName);
@@ -21,6 +23,16 @@ async function main() {
   const startedAt = new Date();
   try {
     await pipeline.run();
+  } catch (error: unknown) {
+    let message;
+    if (error instanceof Error) {
+      message = error.message;
+    } else if (typeof error === 'string') {
+      message = error;
+    }
+    logger.error(error, `pipeline failed: ${message}`);
+    process.exitCode = 1;
+    return;
   } finally {
     await distributionResolver.cleanup();
   }

@@ -34,6 +34,10 @@ const PipelineConfig = z.object({
   overrides: z.array(z.string()).optional(),
 });
 
+const PipelinesConfig = z.object({
+  pipelines: z.record(z.string(), PipelineConfig),
+});
+
 type NamelessPipelineConfig = z.infer<typeof PipelineConfig>;
 
 export type PipelineConfig = NamelessPipelineConfig & {
@@ -78,10 +82,6 @@ export function createOutputConfig(
     },
   };
 }
-
-const PipelinesConfig = z.object({
-  pipelines: z.record(z.string(), PipelineConfig),
-});
 
 // Global application configurations, regardless of pipeline.
 export interface ApplicationConfig {
@@ -134,7 +134,7 @@ const applicationConfigSchema: JSONSchemaType<
     VALIDATION_OUTPUT_DIR: {type: 'string', default: 'output/validation'},
     ALLOW_LOCAL_DISTRIBUTIONS: {
       type: 'boolean',
-      default: false
+      default: false,
     },
     DISTRIBUTION_BASE: {
       type: 'string',

@@ -7,7 +7,8 @@ import {
   RegistrySelector,
 } from '@lde/pipeline';
 import {Parser, Store} from 'n3';
-import { applicationConfig } from '../config.js';
+import {applicationConfig} from '../config.js';
+import logger from '../logger.js';
 
 const DCAT_PREFIX = 'http://www.w3.org/ns/dcat#';
 const dcat = (term: string) => `${DCAT_PREFIX}${term}`;
@@ -22,6 +23,9 @@ export async function createDatasetSelector(
     const distributions = await readLocalDistributions(datasetFilePath);
 
     if (distributions.length > 0) {
+      logger.debug(
+        `Found ${distributions.length} distributions in local dataset description`,
+      );
       return new ManualDatasetSelection([
         new Dataset({iri: datasetIri, distributions}),
       ]);
@@ -40,7 +44,8 @@ export async function createDatasetSelector(
   });
 }
 
-const localFilesAllowed = (): boolean => applicationConfig.ALLOW_LOCAL_DISTRIBUTIONS 
+const localFilesAllowed = (): boolean =>
+  applicationConfig.ALLOW_LOCAL_DISTRIBUTIONS;
 
 async function readLocalDistributions(
   ttlPath: string,
@@ -60,12 +65,14 @@ async function readLocalDistributions(
       store
         .getQuads(distQuad.object, dcat('accessURL'), null, null)
         .map(urlQuad => {
-          const url = new URL(urlQuad.object.value)
+          const url = new URL(urlQuad.object.value);
           if (url.protocol === 'file:') {
             if (!localFilesAllowed()) {
-              throw new Error(`${url} points to a local file; set ALLOW_LOCAL_DISTRIBUTIONS=true to use it`);
+              throw new Error(
+                `${url} points to a local file; set ALLOW_LOCAL_DISTRIBUTIONS=true to use it`,
+              );
             }
-            return Distribution.localFile(url.pathname)
+            return Distribution.localFile(url.pathname);
           }
           const mediaType = store.getQuads(
             distQuad.object,

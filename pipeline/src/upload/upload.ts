@@ -32,7 +32,16 @@ export async function upload(
   {dryRun, logger, notBefore}: UploadOptions,
 ): Promise<void> {
   const {output} = pipelineConfig;
-  const manifest = await readManifest(output.paths.manifest);
+  let manifest;
+  try {
+    manifest = await readManifest(output.paths.manifest);
+  } catch (error: unknown) {
+    console.error(
+      error,
+      'No manifest could be found, this likely means a pipeline stage failed.',
+    );
+    throw new Error('Failed to upload pipeline result', {cause: error});
+  }
   if (notBefore && new Date(manifest.run.completedAt) < notBefore) {
     throw new Error(
       `${output.paths.manifest} is from run ${manifest.run.id} at ${manifest.run.completedAt}, not from this run`,
