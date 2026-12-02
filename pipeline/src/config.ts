@@ -92,6 +92,7 @@ export interface ApplicationConfig {
   OUTPUT_DIR: string;
   STAGE_OUTPUT_DIR: string;
   VALIDATION_OUTPUT_DIR: string;
+  PROVENANCE_DIR?: string;
   ALLOW_LOCAL_DISTRIBUTIONS: boolean;
   DISTRIBUTION_BASE: string;
   QUERY_FILES_BASE: string;
@@ -132,6 +133,7 @@ const applicationConfigSchema: JSONSchemaType<
     OUTPUT_DIR: {type: 'string', default: 'output'},
     STAGE_OUTPUT_DIR: {type: 'string', default: 'output/stages'},
     VALIDATION_OUTPUT_DIR: {type: 'string', default: 'output/validation'},
+    PROVENANCE_DIR: {type: 'string', nullable: true},
     ALLOW_LOCAL_DISTRIBUTIONS: {
       type: 'boolean',
       default: false,

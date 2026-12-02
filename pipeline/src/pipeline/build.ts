@@ -2,10 +2,12 @@ import {type ImportResolver, Pipeline} from '@lde/pipeline';
 import {applicationConfig, type PipelineConfig} from '../config.js';
 import {createDatasetSelector} from './dataset-selector.js';
 import {createQleverResolvers} from './distribution-resolver.js';
+import {createProvenance} from './provenance.js';
 import {createStages} from './stage.js';
 import {createRdf2EdmTaskRunner, Rdf2EdmWriter} from './rdf2edm-writer.js';
 import {LoggerReporter} from '@lde/pipeline-logger-reporter';
 import logger from '../logger.js';
+import {computePipelineVersion} from './version.js';
 
 export async function build(pipelineConfig: PipelineConfig): Promise<{
   pipeline: Pipeline;
@@ -44,6 +46,17 @@ export async function build(pipelineConfig: PipelineConfig): Promise<{
     pipelineConfig,
   );
 
+  const provenanceStore = await createProvenance(pipelineConfig);
+
+  const pipelineVersion = await computePipelineVersion(
+    pipelineConfig,
+    [
+      applicationConfig.BASE_CONFIG_DIR,
+      ...(pipelineConfig.overrides ?? []),
+    ].map(dir => applicationConfig.getPath(dir)),
+    applicationConfig.RDF2EDM_IMAGE,
+  );
+
   const pipeline = new Pipeline({
     name: pipelineConfig.name,
     datasetSelector,
@@ -55,6 +68,8 @@ export async function build(pipelineConfig: PipelineConfig): Promise<{
       outputDir: applicationConfig.getPath(applicationConfig.STAGE_OUTPUT_DIR),
     },
     reporter: new LoggerReporter(logger.child({component: 'pipeline'})),
+    provenanceStore,
+    pipelineVersion,
   });
 
   return {pipeline, distributionResolver};
