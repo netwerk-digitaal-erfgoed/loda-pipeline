@@ -4,6 +4,7 @@ import * as z from 'zod';
 import {applicationConfig, type PipelineConfig} from '../config.js';
 import {getDistributionUrl} from '../distribution.js';
 import {readManifest, type RunManifest} from './manifest.js';
+import {assertOutputsUnchanged} from './validate.js';
 
 const DistributionFile = z.object({
   numTriples: z.int().positive(),
