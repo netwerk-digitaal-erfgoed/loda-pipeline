@@ -1,15 +1,9 @@
 import {createReadStream} from 'node:fs';
-import {access} from 'node:fs/promises';
 import {S3Client} from '@aws-sdk/client-s3';
 import {Upload} from '@aws-sdk/lib-storage';
 import type {Logger} from 'pino';
-import {
-  applicationConfig,
-  type OutputConfig,
-  type PipelineConfig,
-} from '../config.js';
-import {assertOutputsUnchanged} from '../description/render.js';
-import {readManifest, RunManifest} from '../description/manifest.js';
+import {applicationConfig, type PipelineConfig} from '../config.js';
+import {readManifest} from '../description/manifest.js';
 import {
   type DistributionFile,
   getDistributionFileName,
@@ -29,25 +23,10 @@ const uploads: {file: DistributionFile; contentType: string}[] = [
 
 export async function upload(
   pipelineConfig: PipelineConfig,
-  {dryRun, logger, notBefore}: UploadOptions,
+  {dryRun, logger}: UploadOptions,
 ): Promise<void> {
   const {output} = pipelineConfig;
-  let manifest;
-  try {
-    manifest = await readManifest(output.paths.manifest);
-  } catch (error: unknown) {
-    console.error(
-      error,
-      'No manifest could be found, this likely means a pipeline stage failed.',
-    );
-    throw new Error('Failed to upload pipeline result', {cause: error});
-  }
-  if (notBefore && new Date(manifest.run.completedAt) < notBefore) {
-    throw new Error(
-      `${output.paths.manifest} is from run ${manifest.run.id} at ${manifest.run.completedAt}, not from this run`,
-    );
-  }
-  await assertLatestDescription(manifest, output);
+  const manifest = await readManifest(output.paths.manifest);
 
   const objects = uploads.map(({file, contentType}) => ({
     path: output.paths[file],
@@ -98,19 +77,4 @@ function createS3Client(): S3Client {
     requestChecksumCalculation: 'WHEN_REQUIRED',
     responseChecksumValidation: 'WHEN_REQUIRED',
   });
-}
-
-async function assertLatestDescription(
-  manifest: RunManifest,
-  output: OutputConfig,
-) {
-  await assertOutputsUnchanged(manifest, output.dir);
-  const description = output.paths.description;
-  try {
-    await access(description);
-  } catch {
-    throw new Error(
-      `${description} is missing; generate it with pipeline:describe`,
-    );
-  }
 }

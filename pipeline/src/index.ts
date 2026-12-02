@@ -4,6 +4,7 @@ import {getPipelineConfig, PipelineConfig} from './config.js';
 import {build} from './pipeline/build.js';
 import {upload} from './upload/upload.js';
 import logger from './logger.js';
+import {verifyPipelineOutput} from './description/validate.js';
 
 async function main() {
   const {positionals, values} = parseArgs({
@@ -23,14 +24,9 @@ async function main() {
   const startedAt = new Date();
   try {
     await pipeline.run();
+    await verifyPipelineOutput(pipelineConfig, startedAt);
   } catch (error: unknown) {
-    let message;
-    if (error instanceof Error) {
-      message = error.message;
-    } else if (typeof error === 'string') {
-      message = error;
-    }
-    logger.error(error, `pipeline failed: ${message}`);
+    logError('pipeline failed', error);
     process.exitCode = 1;
     return;
   } finally {
@@ -42,6 +38,16 @@ async function main() {
     logger: pino({name: 'upload'}),
     notBefore: startedAt,
   });
+}
+
+function logError(baseMessage: string, error: unknown) {
+  let message;
+  if (error instanceof Error) {
+    message = error.message;
+  } else if (typeof error === 'string') {
+    message = error;
+  }
+  logger.error(error, `${baseMessage}: ${message}`);
 }
 
 await main();

@@ -1,5 +1,4 @@
-import {readFile, stat, writeFile} from 'node:fs/promises';
-import {join} from 'node:path';
+import {readFile, writeFile} from 'node:fs/promises';
 import handlebars from 'handlebars';
 import * as z from 'zod';
 import {applicationConfig, type PipelineConfig} from '../config.js';
@@ -132,19 +131,4 @@ function toDistributionValues({
       ),
     },
   };
-}
-
-export async function assertOutputsUnchanged(
-  manifest: RunManifest,
-  outputDir: string,
-): Promise<void> {
-  for (const output of Object.values(manifest.outputs)) {
-    const {size} = await stat(join(outputDir, output.file));
-
-    if (size !== output.numBytes) {
-      throw new Error(
-        `${output.file} is ${size} bytes, but run ${manifest.run.id} recorded ${output.numBytes}`,
-      );
-    }
-  }
 }
