@@ -30,7 +30,6 @@ const PipelineConfig = z.object({
       })
       .optional(),
   }),
-  bindings: z.record(z.string(), z.string()).optional(),
   overrides: z.array(z.string()).optional(),
 });
 

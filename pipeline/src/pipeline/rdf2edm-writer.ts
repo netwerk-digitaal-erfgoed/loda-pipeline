@@ -30,6 +30,7 @@ export function createRdf2EdmTaskRunner(
   return config.RDF2EDM_ENV === 'docker'
     ? new DockerTaskRunner({
         image: config.RDF2EDM_IMAGE,
+        pullPolicy: 'missing',
         mountDir: resolve(outputDir),
       })
     : new HttpTaskRunner({cwd: outputDir, port: config.RDF2EDM_AGENT_PORT});

@@ -3,9 +3,9 @@ import {
   SparqlConstructReader,
   SparqlItemSelector,
   Stage,
+  StageOptions,
   type Validator,
 } from '@lde/pipeline';
-// import type {DatasetBindingsProvider} from '@lde/pipeline';
 import * as z from 'zod';
 import {
   reportDir,
@@ -25,12 +25,13 @@ type StageConfig = z.infer<typeof StageConfig>;
 interface ChainOptions {
   validator?: Validator;
   stages?: Stage[];
+  chainOutput?: StageOptions['chainOutput']
 }
 
 async function createStage(
   stageDef: StageDefinition,
   config: StageConfig,
-  {validator, stages}: ChainOptions,
+  {validator, stages, chainOutput}: ChainOptions,
 ): Promise<Stage> {
   StageConfig.parse(config);
 
@@ -56,7 +57,7 @@ async function createStage(
     maxConcurrency: config.maxConcurrency,
     validation: validator && {validator, onInvalid: 'write'},
     stages,
-    chainOutput: 'last',
+    chainOutput,
   });
 }
 

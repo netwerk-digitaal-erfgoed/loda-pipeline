@@ -41,8 +41,6 @@
     "ssh2@1.17.0": true
   },
   "overrides": {
-    "@lde/pipeline": "$@lde/pipeline",
-    "@lde/pipeline-void": "$@lde/pipeline-void",
-    "@lde/search-pipeline": "$@lde/search-pipeline"
+    "@lde/task-runner-docker": "$@lde/task-runner-docker"
   }
 }
