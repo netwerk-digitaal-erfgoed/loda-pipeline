@@ -36,7 +36,7 @@ Alternatively, run the pipeline directly with Node.js:
 
 ```sh
 npm install
-npm start -- amateurfilm
+npm pipeline:start -- amateurfilm
 ```
 
 ### QLever modes
@@ -46,7 +46,7 @@ The pipeline runs QLever as a sidecar, using the `remote` mode of [`@lde/sparql-
 ### Create a new pipeline
 
 ```sh
-npm start -- init <pipeline>
+npm pipeline:start -- init <pipeline>
 ```
 
 This creates the pipeline directory under `pipelines/`. Then add SPARQL query files to it:

@@ -11,7 +11,7 @@ pipelines:
 
   denbosch:
     dataset:
-      uri: https://zoeken.erfgoedshertogenbosch.nl/AtlantisPubliek/data/dataset/Dataset+Beeldbank+Erfgoed+%27s-Hertogenbosch
+      uri: https://studiezaal.nijmegen.nl/AtlantisPubliek/data/dataset/LOD+Beelddocumenten
     overrides:
       - pipelines/denbosch
 
