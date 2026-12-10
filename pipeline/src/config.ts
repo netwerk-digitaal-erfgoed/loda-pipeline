@@ -31,6 +31,7 @@ const PipelineConfig = z.object({
       .optional(),
   }),
   overrides: z.array(z.string()).optional(),
+  maxResults: z.number().optional()
 });
 
 const PipelinesConfig = z.object({

@@ -9,12 +9,12 @@ import {PipelineConfig} from '../config.js';
  * rdf2edm image. Opaque; only ever compared for equality.
  */
 export async function computePipelineVersion(
-  {dataset, bindings, overrides}: PipelineConfig,
+  {dataset, overrides}: PipelineConfig,
   configDirs: string[],
   rdf2edmImage: string,
 ): Promise<string> {
   const hash = createHash('sha256');
-  hash.update(JSON.stringify({dataset, bindings, overrides, rdf2edmImage}));
+  hash.update(JSON.stringify({dataset, overrides, rdf2edmImage}));
   for (const [index, dir] of configDirs.entries()) {
     const entries = await Array.fromAsync(
       glob('**/*', {cwd: dir, withFileTypes: true}),

@@ -40,6 +40,7 @@ export async function build(pipelineConfig: PipelineConfig): Promise<{
       maxConcurrency: applicationConfig.STAGE_MAX_CONCURRENCY,
     },
     pipelineConfig.overrides?.map(dir => applicationConfig.getPath(dir)),
+    pipelineConfig.maxResults
   );
 
   const writers = new Rdf2EdmWriter(
