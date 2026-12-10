@@ -15,9 +15,10 @@ import {
 } from './scan-stages.js';
 import {createShaclValidator} from './validator.js';
 
-export const StageConfig = z.object({
+const StageConfig = z.object({
   batchSize: z.number().gte(10).default(2000),
   maxConcurrency: z.number().gte(1).default(30),
+  maxResults: z.number().optional(),
 });
 
 type StageConfig = z.infer<typeof StageConfig>;
@@ -25,7 +26,7 @@ type StageConfig = z.infer<typeof StageConfig>;
 interface ChainOptions {
   validator?: Validator;
   stages?: Stage[];
-  chainOutput?: StageOptions['chainOutput']
+  chainOutput?: StageOptions['chainOutput'];
 }
 
 async function createStage(
@@ -47,12 +48,18 @@ async function createStage(
     ),
   ]);
 
+  let itemSelector: undefined | SparqlItemSelector;
+  if (selectorQuery) {
+    itemSelector = new SparqlItemSelector({
+      query: selectorQuery,
+      maxResults: config.maxResults,
+    });
+  }
+
   return new Stage({
     name: stageName(stageDef),
     readers,
-    itemSelector: selectorQuery
-      ? new SparqlItemSelector({query: selectorQuery})
-      : undefined,
+    itemSelector,
     batchSize: config.batchSize,
     maxConcurrency: config.maxConcurrency,
     validation: validator && {validator, onInvalid: 'write'},
@@ -70,9 +77,9 @@ async function createStage(
 export async function createStages(
   baseDir: string,
   validationOutputDir: string,
-  // bindingsProvider: DatasetBindingsProvider,
   config: StageConfig,
   overrideDirs: string[] = [],
+  maxResults?: number,
 ): Promise<Stage[]> {
   const chain: {stageDef: StageDefinition; validator?: Validator}[] = [];
   const stageGroups = await scanStageGroups(baseDir, overrideDirs);
@@ -101,9 +108,13 @@ export async function createStages(
   );
 
   return [
-    await createStage(first.stageDef, config, {
-      validator: first.validator,
-      stages: chained,
-    }),
+    await createStage(
+      first.stageDef,
+      {...config, maxResults},
+      {
+        validator: first.validator,
+        stages: chained,
+      },
+    ),
   ];
 }
