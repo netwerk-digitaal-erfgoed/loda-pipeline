@@ -14,7 +14,6 @@ services:
       - ./imports:/app/imports
       - ./output:/app/output
       - ./pipelines:/app/pipelines:ro
-      - ./base:/app/base:ro
       - ./pipelines.yaml:/app/pipelines.yaml:ro
 
   qlever:
