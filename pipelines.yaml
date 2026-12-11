@@ -11,7 +11,7 @@ pipelines:
   denbosch:
     dataset:
       uri: https://zoeken.erfgoedshertogenbosch.nl/AtlantisPubliek/data/dataset/Dataset+Beeldbank+Erfgoed+%27s-Hertogenbosch
-      file: pipelines/denbosch/denbosch.nq
+      file: pipelines/denbosch/dataset.ttl
     maxResults: 100
     overrides:
       - pipelines/denbosch

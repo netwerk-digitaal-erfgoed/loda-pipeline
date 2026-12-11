@@ -1,9 +1,64 @@
 PREFIX sdo: <https://schema.org/>
 
+# sdo:identifier
+# sdo:provider
+# sdo:isPartOf
+# sdo:genre
+# sdo:description
+# sdo:temporalCoverage
+# sdo:keywords
+# sdo:contentLocation
+# sdo:author
+# sdo:image
+# sdo:name
+# sdo:address
+# sdo:addressLocality
+# sdo:streetAddress
+# sdo:jobTitle
+# sdo:contentUrl
+# sdo:encodingFormat
+# sdo:material
+# sdo:creativeWorkStatus
+# sdo:publisher
+# sdo:legalName
+# sdo:postalCode
+
+
 CONSTRUCT {
   $this a sdo:CreativeWork ;
-    sdo:description ?description .
+    sdo:name ?name ;
+    ?otherProperty ?otherObjectLiteral .
 }
 WHERE {
-  $this sdo:description ?description .
+  {
+    $this sdo:identifier ?identifier .
+    BIND(STRLANG(CONCAT("Fotonummer ", STR(?identifier)),"nl") as ?name )
+  }
+  UNION 
+  {
+    # properties that can be mapped direct
+    # including properties outside NDE-Schema-AP
+    VALUES ?otherProperty { 
+      sdo:description
+    }
+    {
+      $this ?otherProperty ?otherObjectUri .
+      FILTER(ISIRI(?otherObjectUri))
+    }
+    UNION
+    {
+      $this ?otherProperty ?otherObjectBN .
+      ?otherObjectBN ?p_propOther ?o_objOther  .
+      FILTER(ISBLANK(?otherObjectBN))
+    }
+    UNION 
+    {
+      $this ?otherProperty ?_otherObject .
+      BIND(IF(LANG(?_otherObject) != "", 
+        ?_otherObject, 
+        STRLANG(STR(?_otherObject), "nl")) 
+        AS ?otherObjectLiteral)
+      FILTER(ISLITERAL(?_otherObject))            
+    }
+  }
 }
