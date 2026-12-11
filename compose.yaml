@@ -5,7 +5,7 @@ services:
       dockerfile: pipeline/Dockerfile
     command: ${PIPELINE:?Set PIPELINE to a pipeline directory name} ${PIPELINE_FLAGS:-}
     env_file:
-      - path: pipeline/.env
+      - path: .env
         required: false
     user: '1000:1000'
     environment:

@@ -235,9 +235,9 @@ const applicationConfigSchema: JSONSchemaType<
   },
 };
 
-/** The application config, from the environment and the `.env` file in `rootDir`. */
+/** The application config, from the environment and the `.env` file in `envDir`. */
 export function readApplicationConfig(
-  envDir = process.cwd(),
+  envDir = process.env.ROOT_DIR ?? process.cwd(),
 ): ApplicationConfig {
   const config = envSchema<Omit<ApplicationConfig, 'getPath'>>({
     schema: applicationConfigSchema,
