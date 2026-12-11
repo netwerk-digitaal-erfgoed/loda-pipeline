@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loda-pipeline-config
+  labels:
+    workflows.argoproj.io/configmap-type: Parameter
+data:
+  qlever-memory-gb: '8'
+  rdf2edm-memory-limit: 12Gi

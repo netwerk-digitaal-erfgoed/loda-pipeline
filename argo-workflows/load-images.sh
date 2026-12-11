@@ -12,10 +12,7 @@ images=(
   ghcr.io/ldelements/task-runner-http:0.1.0
 )
 
-commit="$(git rev-parse --short HEAD)"
-git diff --quiet HEAD || commit="$commit-dirty"
-
-docker build -f pipeline/Dockerfile --build-arg GIT_COMMIT="$commit" -t loda-pipeline:local .
+docker build -f pipeline/Dockerfile -t loda-pipeline:local .
 docker build -t loda-rdf2edm:local europeana-tools
 docker pull --platform "$platform" adfreiburg/qlever:commit-a14e0a0
 docker pull --platform "$platform" ghcr.io/ldelements/task-runner-http:0.1.0
