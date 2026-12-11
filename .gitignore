@@ -7,3 +7,4 @@ local/
 .run-all/
 .env
 .vscode
+pipelines/*/*.nq

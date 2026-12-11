@@ -1,7 +1,7 @@
 PREFIX sdo: <https://schema.org/>
 
 SELECT $this WHERE {
-  $this a sdo:MediaObject .
+  $this a sdo:CreativeWork .
 
   # ignore blank nodes of type sdo:CreativeWork
   FILTER(!ISBLANK($this))

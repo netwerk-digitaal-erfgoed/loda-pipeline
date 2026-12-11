@@ -5,13 +5,14 @@ pipelines:
       uri: http://data.beeldengeluid.nl/id/dataset/0029
       description:
         createdDate: 2026-01-23
-
     overrides:
       - pipelines/amateurfilm
 
   denbosch:
     dataset:
-      uri: https://studiezaal.nijmegen.nl/AtlantisPubliek/data/dataset/LOD+Beelddocumenten
+      uri: https://zoeken.erfgoedshertogenbosch.nl/AtlantisPubliek/data/dataset/Dataset+Beeldbank+Erfgoed+%27s-Hertogenbosch
+      file: pipelines/denbosch/denbosch.nq
+    maxResults: 100
     overrides:
       - pipelines/denbosch
 

@@ -27,7 +27,7 @@ function pipelineCli(repoDir: string, pipeline: string): ChildProcess {
     {
       cwd: repoDir,
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: {...process.env, ROOT_DIR: repoDir, LOG_LEVEL: 'debug', LOG_FORMAT: 'plain'},
+      env: {...process.env, ROOT_DIR: repoDir, LOG_LEVEL: 'debug', LOG_FORMAT: 'plain', ALLOW_LOCAL_DISTRIBUTIONS: 'true'},
     },
   );
 }
