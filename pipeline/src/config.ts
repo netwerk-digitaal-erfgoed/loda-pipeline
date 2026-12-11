@@ -10,28 +10,51 @@ import {
 } from './distribution.js';
 
 const PipelineConfig = z.object({
-  dataset: z.object({
-    uri: z.url(),
-    file: z.string().optional(),
-    description: z
-      .object({
-        title: z.string().optional(),
-        createdDate: z.iso.date().optional(),
-        creator: z
-          .object({
-            uri: z.url().optional(),
-            name: z.string().optional(),
-          })
-          .optional(),
-        language: z
-          .string()
-          .regex(/^[a-z]{2}$/)
-          .optional(),
-      })
-      .optional(),
-  }),
-  overrides: z.array(z.string()).optional(),
-  maxResults: z.number().optional()
+  dataset: z
+    .object({
+      uri: z.url().describe('URI of the dataset in the dataset register'),
+      file: z
+        .string()
+        .optional()
+        .describe(
+          'Path to a local dataset description, relative to ROOT_DIR, used instead of the dataset register',
+        ),
+      description: z
+        .object({
+          title: z.string().optional().describe('Title of the output dataset'),
+          createdDate: z.iso
+            .date()
+            .optional()
+            .describe('Creation date of the output dataset'),
+          creator: z
+            .object({
+              uri: z.url().optional().describe('URI of the creator'),
+              name: z.string().optional().describe('Name of the creator'),
+            })
+            .optional()
+            .describe('Creator of the output dataset'),
+          language: z
+            .string()
+            .regex(/^[a-z]{2}$/)
+            .optional()
+            .describe('Two-letter language code of the output dataset'),
+        })
+        .optional()
+        .describe(
+          'Overrides for the output dataset description, which otherwise comes from the source dataset',
+        ),
+    })
+    .describe('The source dataset to transform'),
+  overrides: z
+    .array(z.string())
+    .optional()
+    .describe(
+      'Directories with query files that override the generic ones, relative to ROOT_DIR',
+    ),
+  maxResults: z
+    .number()
+    .optional()
+    .describe('Maximum number of selector results to process per stage'),
 });
 
 const PipelinesConfig = z.object({
@@ -83,34 +106,72 @@ export function createOutputConfig(
   };
 }
 
-// Global application configurations, regardless of pipeline.
+/**
+ * Global application configurations, regardless of pipeline.
+ * @see {@link applicationConfigSchema} for default values if available
+ */
 export interface ApplicationConfig {
+  /** Endpoint of the dataset register used for locating the dataset */
   REGISTRY_ENDPOINT: string;
+
+  /** Root directory of the generic configurations */
   BASE_CONFIG_DIR: string;
+  /** Root directory of the project, the directory that contains pipeline.yaml  */
   ROOT_DIR: string;
+  /** Directory used by qlever to import and index data to */
   IMPORT_DIR: string;
+  /** Directory used to emit the output to */
   OUTPUT_DIR: string;
+  /** Directory for intermediate stage output */
   STAGE_OUTPUT_DIR: string;
+  /** Directory for validation reports */
   VALIDATION_OUTPUT_DIR: string;
+  /** Directory to write provenance to; provenance is not written when unset */
   PROVENANCE_DIR?: string;
+
+  /** Allow distributions with local file URLs */
   ALLOW_LOCAL_DISTRIBUTIONS: boolean;
+
+  /** Base URL at which the distribution files are published */
   DISTRIBUTION_BASE: string;
+  /** Base URL used to link to the query files */
   QUERY_FILES_BASE: string;
+  /** Log level */
+
   LOG_LEVEL: string;
+  /** Log output format, either plain or pretty */
   LOG_FORMAT: string;
+
+  /** S3 endpoint to upload to */
   S3_ENDPOINT: string;
+  /** S3 region */
   S3_REGION: string;
+  /** S3 bucket to upload to */
   S3_BUCKET: string;
+  /** Use path-style S3 URLs instead of virtual-hosted style */
   S3_FORCE_PATH_STYLE: boolean;
+  /** S3 access key ID */
   S3_ACCESS_KEY_ID?: string;
+  /** S3 secret access key */
   S3_SECRET_ACCESS_KEY?: string;
+
+  /** How QLever is run: docker, native or remote (sidecar) */
   QLEVER_ENV: 'docker' | 'native' | 'remote';
+  /** QLever Docker image, used when QLEVER_ENV is docker */
   QLEVER_IMAGE: string;
+  /** Memory available to QLever in GB */
   QLEVER_MEMORY_GB: number;
+
+  /** How rdf2edm is run: docker or remote */
   RDF2EDM_ENV: 'docker' | 'remote';
+  /** rdf2edm Docker image */
   RDF2EDM_IMAGE: string;
+  /** Port of the remote rdf2edm agent */
   RDF2EDM_AGENT_PORT: number;
+
+  /** Number of selector results per stage batch */
   STAGE_BATCH_SIZE: number;
+  /** Maximum number of concurrent stage queries */
   STAGE_MAX_CONCURRENCY: number;
 
   getPath(...relative: string[]): string;
@@ -174,9 +235,9 @@ const applicationConfigSchema: JSONSchemaType<
   },
 };
 
-/** The application config, from the environment and the `.env` file in `rootDir`. */
+/** The application config, from the environment and the `.env` file in `envDir`. */
 export function readApplicationConfig(
-  envDir = process.cwd(),
+  envDir = process.env.ROOT_DIR ?? process.cwd(),
 ): ApplicationConfig {
   const config = envSchema<Omit<ApplicationConfig, 'getPath'>>({
     schema: applicationConfigSchema,

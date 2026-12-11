@@ -43,6 +43,27 @@ npm pipeline:start -- amateurfilm
 
 The pipeline runs QLever as a sidecar, using the `remote` mode of [`@lde/sparql-qlever`](https://ldelements.org/reference/sparql-qlever). When running the pipeline directly, set `QLEVER_ENV` to `docker` (default) to run QLever in Docker containers, or to `native` to run QLever binaries from `PATH`.
 
+### Configuration
+
+Settings that are not specific to a dataset, such as directories, the QLever mode and S3 credentials, can be changed in a `.env` file in the repository root:
+
+```sh
+QLEVER_ENV=native
+QLEVER_MEMORY_GB=16
+```
+
+The exception is `ROOT_DIR`, which is used to locate `.env` and so must be set in the environment before the pipeline starts. The `npm run pipeline:*` scripts and the validation tool set it to the repository root.
+
+[`pipeline/src/config.ts`](pipeline/src/config.ts) lists all settings: `ApplicationConfig` for these global settings and `PipelineConfig` for the per-pipeline settings in `pipelines.yaml`.
+
+### Validation tool
+
+The [validation tool](validation-tool/README.md) helps to build and validate pipelines. Start it from the repository root:
+
+```sh
+npm run validation-tool:start
+```
+
 ### Create a new pipeline
 
 ```sh
@@ -67,6 +88,22 @@ For datasets whose source data isn't registered in the NDE Dataset Register, add
   dcat:accessURL <https://example.com/data.nt>
 ] .
 ```
+
+### Local distributions
+
+To run a pipeline on a local file:
+
+1. Point the pipeline to a local `dataset.ttl` with `dataset.file` in `pipelines.yaml`, as is done for the `denbosch` pipeline:
+
+   ```yaml
+   denbosch:
+     dataset:
+       uri: https://zoeken.erfgoedshertogenbosch.nl/AtlantisPubliek/data/dataset/Dataset+Beeldbank+Erfgoed+%27s-Hertogenbosch
+       file: pipelines/denbosch/dataset.ttl
+   ```
+
+2. Use a `file://` URL as the `dcat:accessURL` in that `dataset.ttl`.
+3. Set `ALLOW_LOCAL_DISTRIBUTIONS=true` in the environment or in `.env`.
 
 ## Directory structure
 

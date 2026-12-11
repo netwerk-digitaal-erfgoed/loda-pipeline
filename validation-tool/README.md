@@ -16,6 +16,8 @@ npm install
 npm run validation-tool:start
 ```
 
+The validation tool uses the same `.env` in the repository root as the pipeline, except for `LOG_LEVEL` and `LOG_FORMAT`, which it always sets itself. See [`pipeline/src/config.ts`](../pipeline/src/config.ts) for the available settings.
+
 ## Validation tool features
 
 ### Validation inspector
