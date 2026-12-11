@@ -165,7 +165,10 @@ export class PipelineRunner {
       status.phase = step.phase;
       this.lastError = undefined;
       this.emit();
-      const code = await this.wait(status, pipelineCli(this.repoDir, step.args));
+      const code = await this.wait(
+        status,
+        pipelineCli(this.repoDir, step.args),
+      );
       status.exitCode = code ?? undefined;
       if (this.stopRequested) return false;
       if (code !== 0) {
@@ -239,7 +242,13 @@ export class PipelineRunner {
         candidate => candidate.group === group && candidate.name === name,
       );
       if (!found) {
-        found = {group, name, state: 'running', itemsProcessed: 0, quadsGenerated: 0};
+        found = {
+          group,
+          name,
+          state: 'running',
+          itemsProcessed: 0,
+          quadsGenerated: 0,
+        };
         status.stages.push(found);
       }
       return found;
@@ -313,7 +322,8 @@ export class PipelineRunner {
     const entry = json && isLogEntry(json) ? json : undefined;
     if (entry?.component === 'pipeline')
       this.onEvent(status, entry as unknown as PipelineEvent);
-    if (entry && entry.level >= ERROR_LEVEL) this.lastError = errorMessage(entry);
+    if (entry && entry.level >= ERROR_LEVEL)
+      this.lastError = errorMessage(entry);
     status.log.push(
       entry ? formatLog(entry) : json ? formatFields(json).join(' ') : line,
     );
@@ -462,6 +472,8 @@ function formatFields(fields: Record<string, unknown>, prefix = ''): string[] {
       return [`${path}=${Math.round(value / 1024 ** 2)}MiB`];
     }
     const text = String(value);
-    return [`${path}=${text === '' || /\s/.test(text) ? JSON.stringify(text) : text}`];
+    return [
+      `${path}=${text === '' || /\s/.test(text) ? JSON.stringify(text) : text}`,
+    ];
   });
 }

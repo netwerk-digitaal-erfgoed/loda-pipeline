@@ -1,0 +1,172 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: loda-pipeline
+spec:
+  entrypoint: main
+  serviceAccountName: loda-pipeline
+  automountServiceAccountToken: true
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+
+  ttlStrategy:
+    secondsAfterSuccess: 604800
+    secondsAfterFailure: 2592000
+
+  artifactGC:
+    strategy: OnWorkflowDeletion
+    serviceAccountName: loda-pipeline
+    forceFinalizerRemoval: true
+
+  workflowMetadata:
+    annotations:
+      workflows.argoproj.io/title: 'LODA pipeline: {{workflow.parameters.pipeline}}'
+      workflows.argoproj.io/description: |
+        Runs `{{workflow.parameters.pipeline}}` from `pipelines.yaml` in `{{workflow.parameters.pipeline-image}}`.
+        The commit and the command to reproduce a run locally are in the workflow outputs.
+
+  arguments:
+    parameters:
+      - name: pipeline
+        value: all
+        enum: [all, amateurfilm, denbosch, jmvdcollectie, mhdww1, teylers, ran]
+      - name: pipeline-image
+        value: loda-pipeline:local
+      - name: rdf2edm-image
+        value: loda-rdf2edm:local
+      - name: qlever-image
+        value: adfreiburg/qlever:commit-a14e0a0
+      - name: task-agent-image
+        value: ghcr.io/ldelements/task-runner-http:0.1.0
+      - name: qlever-memory-gb
+        value: '8'
+      - name: qlever-memory-limit
+        value: 16Gi
+      - name: rdf2edm-memory-limit
+        value: 12Gi
+  
+  volumes:
+    - name: imports
+      emptyDir: {}
+    - name: output
+      emptyDir: {}
+    - name: task-agent
+      emptyDir: {}
+  
+  templates:
+    - name: main
+      parallelism: 1
+      steps:
+        - - name: list-pipelines
+            template: list-pipelines
+        - - name: run
+            template: pipeline
+            arguments:
+              parameters:
+                - name: name
+                  value: '{{item}}'
+            withParam: '{{steps.list-pipelines.outputs.result}}'
+
+    - name: list-pipelines
+      timeout: 5m
+      outputs:
+        parameters:
+          - name: commit
+            globalName: commit
+            valueFrom:
+              path: /tmp/commit
+          - name: reproduce
+            globalName: reproduce
+            valueFrom:
+              path: /tmp/reproduce
+      script:
+        image: '{{workflow.parameters.pipeline-image}}'
+        imagePullPolicy: Never
+        command: [node]
+        workingDir: /app
+        env:
+          - name: NODE_PATH
+            value: /app/node_modules
+          - name: SELECTED
+            value: '{{workflow.parameters.pipeline}}'
+        source: |
+          const {readFileSync, writeFileSync} = require('node:fs');
+          const yaml = require('yaml');
+          const names = Object.keys(yaml.parse(readFileSync('pipelines.yaml', 'utf-8')).pipelines);
+          const selected = process.env.SELECTED;
+          if (selected !== 'all' && !names.includes(selected)) {
+            throw new Error(`Unknown pipeline ${selected}; pipelines.yaml has ${names.join(', ')}`);
+          }
+          const commit = process.env.GIT_COMMIT ?? 'unknown';
+          writeFileSync('/tmp/commit', commit);
+          writeFileSync('/tmp/reproduce', `git checkout ${commit.replace(/-dirty$/, '')} && npm run pipeline:start -- <pipeline>`);
+          console.log(JSON.stringify(selected === 'all' ? names : [selected]));
+
+    - name: pipeline
+      inputs:
+        parameters:
+          - name: name
+      outputs:
+        artifacts:
+          - name: validation-report
+            path: /app/output/validation
+            optional: true
+            archive:
+              tar: {}
+      podSpecPatch: |
+        containers:
+          - name: qlever
+            resources:
+              limits:
+                memory: '{{workflow.parameters.qlever-memory-limit}}'
+          - name: rdf2edm
+            resources:
+              limits:
+                memory: '{{workflow.parameters.rdf2edm-memory-limit}}'
+      
+      initContainers:
+        - name: copy-task-agent
+          image: '{{workflow.parameters.task-agent-image}}'
+          imagePullPolicy: IfNotPresent
+          command: [cp, /task-agent, /agent/task-agent]
+          volumeMounts:
+            - {name: task-agent, mountPath: /agent}
+      
+      container:
+        image: '{{workflow.parameters.pipeline-image}}'
+        imagePullPolicy: Never
+        command: [/sbin/tini, --, node, pipeline/build/index.js]
+        args: ['{{inputs.parameters.name}}']
+        workingDir: /app
+        env:
+          - name: LOG_FORMAT
+            value: plain
+          - name: QLEVER_MEMORY_GB
+            value: '{{workflow.parameters.qlever-memory-gb}}'
+        envFrom:
+          - secretRef:
+              name: loda-pipeline-env
+              optional: true
+        volumeMounts:
+          - {name: imports, mountPath: /app/imports}
+          - {name: output, mountPath: /app/output}
+      
+      sidecars:
+        
+        - name: qlever
+          image: '{{workflow.parameters.qlever-image}}'
+          imagePullPolicy: IfNotPresent
+          command: [/agent/task-agent]
+          volumeMounts:
+            - {name: task-agent, mountPath: /agent}
+            - {name: imports, mountPath: /app/imports}
+        
+        - name: rdf2edm
+          image: '{{workflow.parameters.rdf2edm-image}}'
+          imagePullPolicy: Never
+          command: [/agent/task-agent, --port, '7071']
+          volumeMounts:
+            - {name: task-agent, mountPath: /agent}
+            - {name: output, mountPath: /app/output}
