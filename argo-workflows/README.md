@@ -2,6 +2,8 @@
 
 This folder contains experiment material to try out the LODA pipeline using [Argo Workflows](https://argoproj.github.io/workflows/).
 
+Note that the term Argo in this context does never refer to Argo CD but only to Argo Workflows specifically.
+
 ## Setup
 
 In order to run the Argo Workflows experiment locally you'll need to install a couple of tools first:
@@ -40,3 +42,10 @@ Afterwards you can access the UI on localhost via HTTPS only!
 ```
 https://localhost:2746
 ```
+
+## Highlighted findings
+
+- Runs in Argo can be triggered via the Argo server API. Given the right credentials this means that other services in the NDE cluster can trigger workflows via the Argo Workflows API.
+- By default authentication is set to use `server` mode, which will give any UI user the service account permissions. This should be set to ideally SSO, otherwise token-based.
+- Argo Workflows allows the user to create resources in the UI. This is not ideal as resources are only managed in Git and will be reset by Flux on apply. RBAC can be used to avoid accidental resource creation, though the UI elements cannot be removed.
+- Parallelism can be controlled in Argo per workflow. Actual resource-based scheduling is left to Kubernetes itself however, so Argo will attempt to spin up any pods that should be triggered even before the resources are available.
