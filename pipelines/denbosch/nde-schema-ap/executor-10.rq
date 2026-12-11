@@ -28,6 +28,14 @@ CONSTRUCT {
   $this a sdo:CreativeWork ;
     sdo:name ?name ;
     ?otherProperty ?otherObjectLiteral .
+
+  ?associatedMediaUri a sdo:MediaObject, sdo:ImageObject;
+  sdo:contentUrl ?url;
+  sdo:thumbnailUrl ?url ; 
+        sdo:encodingFormat ?encodingFormat ;
+        sdo:license ?license ;
+        sdo:copyrightNotice ?conditionsOfAccess ;
+        sdo:duration ?duration .
 }
 WHERE {
   {
