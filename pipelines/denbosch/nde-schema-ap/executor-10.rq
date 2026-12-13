@@ -1,46 +1,133 @@
 PREFIX sdo: <https://schema.org/>
 
-# sdo:identifier
+# sdo:identifier V
 # sdo:provider
 # sdo:isPartOf
-# sdo:genre
-# sdo:description
-# sdo:temporalCoverage
-# sdo:keywords
-# sdo:contentLocation
-# sdo:author
-# sdo:image
-# sdo:name
-# sdo:address
-# sdo:addressLocality
-# sdo:streetAddress
-# sdo:jobTitle
-# sdo:contentUrl
-# sdo:encodingFormat
-# sdo:material
+# sdo:genre V
+# sdo:description V
+# sdo:temporalCoverage V
+# sdo:keywords V
+# sdo:contentLocation V
+# sdo:author V
+# sdo:image V
+# sdo:name V
+# sdo:address V
+# sdo:addressLocality V
+# sdo:streetAddress V
+# sdo:jobTitle X
+# sdo:contentUrl V
+# sdo:encodingFormat V
+# sdo:material V
 # sdo:creativeWorkStatus
-# sdo:publisher
-# sdo:legalName
-# sdo:postalCode
+# sdo:publisher X # unclear what the relation with sdo:author is
+# sdo:legalName X # 
+# sdo:postalCode V
 
 
 CONSTRUCT {
   $this a sdo:CreativeWork ;
     sdo:name ?name ;
+    sdo:associatedMedia ?manifestUrl ;
+    sdo:associatedMedia ?associatedMediaUri ;
+    sdo:creator ?creatorUri ;
+    sdo:about ?aboutUri ;
+    sdo:additionalType ?additionalTypeUri ;
+    sdo:contentLocation ?contentLocationUri ;
+    sdo:temporalCoverage ?temporalCoverage ;
     ?otherProperty ?otherObjectLiteral .
 
+  ?manifestUrl  
+    # ecodingFormat for manifest is not complete in source so use a fixed value
+    sdo:encodingFormat ?manifesEncodingFormat ;
+    sdo:license <http://creativecommons.org/publicdomain/zero/1.0/> . # defined at datasetlevel
+
   ?associatedMediaUri a sdo:MediaObject, sdo:ImageObject;
-  sdo:contentUrl ?url;
-  sdo:thumbnailUrl ?url ; 
-        sdo:encodingFormat ?encodingFormat ;
-        sdo:license ?license ;
-        sdo:copyrightNotice ?conditionsOfAccess ;
-        sdo:duration ?duration .
+    sdo:contentUrl ?contentUrl;
+    sdo:thumbnailUrl ?contentUrl ;
+    sdo:license <http://creativecommons.org/publicdomain/zero/1.0/> . # defined at datasetlevel
+
+  ?creatorUri a sdo:Person ;
+    sdo:name ?creatorName .
+
+  ?contentLocationUri a sdo:Place ;
+    sdo:name ?contentLocationName ;
+    sdo:address ?addressUri .
+    
+  ?addressUri a sdo:Address ;
+    sdo:addressLocality ?addressLocality ;
+    sdo:streetAddress ?streetAddress ;
+    sdo:postalCode ?postalCode .
+
+  ?aboutUri a sdo:DefinedTerm ;
+    sdo:name ?aboutName .
+
+  ?additionalTypeUri a sdo:DefinedTerm ;
+    sdo:name ?additionalTypeName .
+
 }
 WHERE {
+  # SCHEMA-AP requires an exact specification of the manifest encoding including bouble quotes 
+  # so special attention is needed to build this string
+  BIND(CONCAT("application/ld+json;profile=","\"","http://iiif.io/api/presentation/3/context.json","\"") as ?manifesEncodingFormat)
   {
     $this sdo:identifier ?identifier .
+    # the source doesn't provide a name or title so we create one based on the identifier
     BIND(STRLANG(CONCAT("Fotonummer ", STR(?identifier)),"nl") as ?name )
+  }
+  UNION 
+  {
+    # assume the sdo:temporalCoverage is ISO 8601 compliant
+    # if passed as string it must be without LANG tag
+    # assume all values are type as a string without LANG tag
+    $this sdo:temporalCoverage ?temporalCoverage . 
+  }
+  UNION 
+  {
+    $this sdo:keywords ?_aboutName
+    BIND(IF(LANG(?_aboutName) != "", ?_aboutName,STRLANG(STR(?_aboutName), "nl")) AS ?aboutName)
+    BIND(BNODE() as ?aboutUri)
+  }
+  {
+    $this sdo:contentLocation/sdo:address ?address .
+    ?address sdo:addressLocality ?addressLocality .
+    OPTIONAL {
+      ?address sdo:streetAddress ?streetAddress 
+    }
+    OPTIONAL {
+      ?address sdo:postalCode ?postalCode  
+    }
+    BIND(IF(LANG(?addressLocality) != "", ?addressLocality,STRLANG(STR(?addressLocality), "nl")) AS ?contentLocationName)
+    BIND(BNODE() as ?contentLocationUri)
+    BIND(BNODE() as ?addressUri)
+  }
+  UNION 
+  {
+    $this sdo:genre ?_additionalTypeName
+    BIND(IF(LANG(?_additionalTypeName) != "", ?_additionalTypeName,STRLANG(STR(?_additionalTypeName), "nl")) AS ?additionalTypeName)
+    BIND(BNODE() as ?additionalTypeUri)
+  }
+  UNION 
+  {
+    $this sdo:author/sdo:name ?_creatorName .
+    BIND(IF(LANG(?_creatorName) != "", ?_creatorName,STRLANG(STR(?_creatorName), "nl")) AS ?creatorName)
+    FILTER(ISLITERAL(?_creatorName))
+    BIND(BNODE() as ?creatorUri)            
+  }
+  UNION
+  {
+    # build the associatedMedia data for the manifest
+    $this sdo:image ?image .
+    ?image sdo:contentUrl ?_manifestUrl .
+    BIND(URI(STR(?_manifestUrl)) as ?manifestUrl)
+    FILTER(ISBLANK(?image)) # assume the manifest is defined through a blank node
+  }
+  UNION
+  {
+    # build the associatedMedia data for a default ImageObject
+    $this sdo:image ?_contentUrl .
+    FILTER(!ISBLANK(?_contentUrl)) # assume the image link is a direct link in sdo:image
+    BIND(BNODE() as ?associatedMediaUri)   
+    BIND(URI(STR(?_contentUrl)) as ?contentUrl) 
   }
   UNION 
   {
@@ -48,6 +135,7 @@ WHERE {
     # including properties outside NDE-Schema-AP
     VALUES ?otherProperty { 
       sdo:description
+      sdo:material
     }
     {
       $this ?otherProperty ?otherObjectUri .
