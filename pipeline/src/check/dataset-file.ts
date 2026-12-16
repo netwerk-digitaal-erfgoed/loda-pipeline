@@ -1,10 +1,26 @@
 import {readFile, writeFile} from 'node:fs/promises';
-import {Dataset} from '@lde/dataset';
+import {Dataset, Distribution} from '@lde/dataset';
 import * as z from 'zod';
 
 const LanguageMap = z.record(z.string(), z.string());
 
 const Agent = z.object({iri: z.url(), name: LanguageMap});
+
+const DistributionEntry = z.union([
+  z.object({localPath: z.string()}),
+  z.object({
+    accessUrl: z.url(),
+    mediaType: z.string().optional(),
+    conformsTo: z.array(z.url()),
+    byteSize: z.number().optional(),
+    compressFormat: z.string().optional(),
+    lastModified: z.iso.datetime().optional(),
+    namedGraph: z.string().optional(),
+    subjectFilter: z.string().optional(),
+  }),
+]);
+
+type DistributionEntry = z.infer<typeof DistributionEntry>;
 
 const DatasetFile = z.object({
   iri: z.url(),
@@ -14,14 +30,12 @@ const DatasetFile = z.object({
   license: z.url().optional(),
   creator: z.array(Agent),
   publisher: Agent.optional(),
+  distributions: z.array(DistributionEntry),
 });
 
 type DatasetFile = z.infer<typeof DatasetFile>;
 
-/**
- * Write a dataset's metadata, without its distributions, for a later step to
- * read with {@link readDatasetFile}.
- */
+/** Write a dataset, for a later step to read with {@link readDatasetFile}. */
 export async function writeDatasetFile(
   path: string,
   dataset: Dataset,
@@ -40,11 +54,12 @@ export async function writeDatasetFile(
       iri: dataset.publisher.iri.href,
       name: dataset.publisher.name,
     },
+    distributions: dataset.distributions.map(toDistributionEntry),
   };
   await writeFile(path, JSON.stringify(data, null, 2));
 }
 
-/** Read a dataset written by {@link writeDatasetFile}; it has no distributions. */
+/** Read a dataset written by {@link writeDatasetFile}. */
 export async function readDatasetFile(path: string): Promise<Dataset> {
   const data = DatasetFile.parse(JSON.parse(await readFile(path, 'utf-8')));
   return new Dataset({
@@ -61,6 +76,40 @@ export async function readDatasetFile(path: string): Promise<Dataset> {
       iri: new URL(data.publisher.iri),
       name: data.publisher.name,
     },
-    distributions: [],
+    distributions: data.distributions.map(fromDistributionEntry),
   });
+}
+
+function toDistributionEntry(distribution: Distribution): DistributionEntry {
+  if (distribution.localPath !== undefined) {
+    return {localPath: distribution.localPath};
+  }
+  return {
+    accessUrl: distribution.accessUrl.href,
+    mediaType: distribution.mediaType,
+    conformsTo: distribution.conformsTo.map(url => url.href),
+    byteSize: distribution.byteSize,
+    compressFormat: distribution.compressFormat,
+    lastModified: distribution.lastModified?.toISOString(),
+    namedGraph: distribution.namedGraph,
+    subjectFilter: distribution.subjectFilter,
+  };
+}
+
+function fromDistributionEntry(entry: DistributionEntry): Distribution {
+  if ('localPath' in entry) {
+    return Distribution.localFile(entry.localPath);
+  }
+  const distribution = new Distribution(
+    new URL(entry.accessUrl),
+    entry.mediaType,
+    entry.conformsTo.map(url => new URL(url)),
+  );
+  distribution.byteSize = entry.byteSize;
+  distribution.compressFormat = entry.compressFormat;
+  distribution.lastModified =
+    entry.lastModified === undefined ? undefined : new Date(entry.lastModified);
+  distribution.namedGraph = entry.namedGraph;
+  distribution.subjectFilter = entry.subjectFilter;
+  return distribution;
 }

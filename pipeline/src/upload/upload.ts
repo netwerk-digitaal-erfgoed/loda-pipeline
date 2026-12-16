@@ -48,7 +48,7 @@ export async function upload({
 
   if (dryRun) {
     for (const {path, key} of objects) {
-      logger.info({path, bucket, key}, 'Would upload; pass --upload to upload');
+      logger.info({path, bucket, key}, 'Dry run: would upload');
     }
     return;
   }

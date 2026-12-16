@@ -77,19 +77,21 @@ export async function selectOne(
 }
 
 /**
- * Selects a dataset read from one RDF file only, with the metadata written by
- * the check step, which the queries bind to.
+ * Selects the dataset written by the check step. With an input file, that file
+ * replaces the dataset's distributions; the queries still bind to its metadata.
  */
-export async function createInputSelector(
-  inputFile: string,
+export async function createDatasetFileSelector(
   datasetFile: string,
+  inputFile?: string,
 ): Promise<DatasetSelector> {
   const dataset = await readDatasetFile(datasetFile);
   return new ManualDatasetSelection([
-    new Dataset({
-      ...dataset,
-      distributions: [Distribution.localFile(inputFile)],
-    }),
+    inputFile === undefined
+      ? dataset
+      : new Dataset({
+          ...dataset,
+          distributions: [Distribution.localFile(inputFile)],
+        }),
   ]);
 }
 

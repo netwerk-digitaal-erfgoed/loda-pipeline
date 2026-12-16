@@ -1,6 +1,6 @@
 import {
+  createDatasetFileSelector,
   createDatasetSelector,
-  createInputSelector,
   type DatasetSelectorOptions,
 } from './dataset-selector.js';
 import {
@@ -14,12 +14,13 @@ export interface RunTransformOptions {
   /** Name of the run, for logging. */
   name: string;
   /**
-   * The dataset's own data dump, or an RDF file such as the output of an
-   * earlier stage group with the dataset metadata the check step wrote.
+   * The dataset looked up in the register or its local description, or the
+   * dataset the check step wrote, optionally with an RDF file such as the
+   * output of an earlier stage group in place of its distributions.
    */
   source:
     | {dataset: DatasetSelectorOptions}
-    | {inputFile: string; datasetFile: string};
+    | {datasetFile: string; inputFile?: string};
   qlever: QleverOptions;
   stages: StagesOptions;
   /** Where chained stages write their output for the next stage to query. */
@@ -46,7 +47,7 @@ export async function runTransform({
       createQleverResolvers(qlever),
       'dataset' in source
         ? createDatasetSelector(source.dataset)
-        : createInputSelector(source.inputFile, source.datasetFile),
+        : createDatasetFileSelector(source.datasetFile, source.inputFile),
       createStages(stagesOptions),
     ]);
   await transform({

@@ -28,6 +28,7 @@ export function qleverOptions(): QleverOptions {
 
 export function datasetOptions(
   pipelineConfig: PipelineConfig,
+  local = false,
 ): DatasetSelectorOptions {
   return {
     datasetIri: new URL(pipelineConfig.dataset.uri),
@@ -35,7 +36,8 @@ export function datasetOptions(
     datasetDescriptionFile: pipelineConfig.dataset.file
       ? applicationConfig.getPath(pipelineConfig.dataset.file)
       : undefined,
-    allowLocalDistributions: applicationConfig.ALLOW_LOCAL_DISTRIBUTIONS,
+    allowLocalDistributions:
+      local || applicationConfig.ALLOW_LOCAL_DISTRIBUTIONS,
   };
 }
 

@@ -10,6 +10,7 @@
     "validation-tool"
   ],
   "scripts": {
+    "loda": "ROOT_DIR=$(pwd) npm run loda -w pipeline --",
     "pipeline:start": "ROOT_DIR=$(pwd) npm run start -w pipeline --",
     "pipeline:test": "npm run test -w pipeline --",
     "validation-tool:start": "npm run dev -w validation-tool",

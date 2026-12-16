@@ -5,14 +5,18 @@
   "engines": {
     "node": ">=26"
   },
+  "bin": {
+    "loda": "build/cli/index.js"
+  },
   "scripts": {
-    "start": "tsx src/cli/run.ts",
+    "loda": "tsx src/cli/index.ts",
     "test": "vitest run",
     "compile": "tsc"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1178.0",
     "@aws-sdk/lib-storage": "^3.1178.0",
+    "@commander-js/extra-typings": "^15.1.0",
     "@lde/dataset": "0.11.0",
     "@lde/dataset-registry-client": "0.13.0",
     "@lde/distribution-health": "^0.11.0",
@@ -21,6 +25,7 @@
     "@lde/sparql-qlever": "0.24.0",
     "@lde/task-runner": "0.4.0",
     "@lde/task-runner-docker": "0.5.1",
+    "commander": "^15.1.0",
     "env-schema": "^8.0.0",
     "filenamify-url": "^4.0.0",
     "handlebars": "^4.7.10",

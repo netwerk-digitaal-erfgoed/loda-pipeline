@@ -36,4 +36,4 @@ RUN mkdir /app/output /app/imports && \
 
 USER node
 
-ENTRYPOINT ["/sbin/tini", "--", "node", "pipeline/build/index.js"]
+ENTRYPOINT ["/sbin/tini", "--", "node", "pipeline/build/cli/index.js"]

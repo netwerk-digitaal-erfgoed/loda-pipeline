@@ -11,17 +11,11 @@ This project is intentionally a thin consumer of `@lde/pipeline`. When something
 ## Commands
 
 ```bash
-# Run a pipeline by its name in pipelines.yaml; afterwards dry-runs the S3 upload
-npm run pipeline:start -- <name>
+# The loda CLI (pipeline/src/cli/index.ts); without arguments it prints the usage of each subcommand
+npm run loda -- <command> [options]
 
-# Same, and actually upload the distribution files and description
-npm run pipeline:start -- <name> --upload
-
-# Regenerate the dataset description from the run manifest, without rerunning the pipeline
-npm run pipeline:describe -- <name>
-
-# Upload the outputs of the last run, without rerunning the pipeline (dry run without --upload)
-npm run pipeline:upload -- <name> [--upload]
+# Run a pipeline by its name in pipelines.yaml; dry-runs the S3 upload without --upload
+npm run loda -- run --pipeline <name> [--local] [--upload]
 
 # Run the tests (vitest)
 npm run pipeline:test

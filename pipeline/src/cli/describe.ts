@@ -1,7 +1,25 @@
+import {Command} from '@commander-js/extra-typings';
 import {applicationConfig, getPipelineConfig} from '../config.js';
 import {describe as describeDataset} from '../description/index.js';
 import {getDistributionUrl} from '../distribution.js';
 import {baseDir, overrideDirs} from './options.js';
+
+export const command = new Command('describe')
+  .description(
+    'Generate the dataset description; needs the output of check, transform and rdf2edm',
+  )
+  .requiredOption('--pipeline <name>', 'name of the pipeline in pipelines.yaml')
+  .action(async ({pipeline}) => {
+    const {paths} = (await getPipelineConfig(pipeline)).output;
+    await describe({
+      pipeline,
+      datasetFile: paths.dataset,
+      ntFile: paths.nt,
+      ntGzFile: paths.ntGz,
+      edmXmlZipFile: paths.edmXmlZip,
+      descriptionFile: paths.description,
+    });
+  });
 
 /**
  * Gzip the EDM N-Triples and describe the published distributions, from the

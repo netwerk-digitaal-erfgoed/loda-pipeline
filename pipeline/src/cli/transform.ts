@@ -1,6 +1,7 @@
+import {Command, Option} from '@commander-js/extra-typings';
 import {applicationConfig, getPipelineConfig} from '../config.js';
 import {runTransform} from '../pipeline/index.js';
-import type {StageGroupName} from '../pipeline/scan-stages.js';
+import {STAGE_GROUPS, type StageGroupName} from '../pipeline/scan-stages.js';
 import {
   baseDir,
   datasetOptions,
@@ -8,27 +9,64 @@ import {
   qleverOptions,
 } from './options.js';
 
+export const command = new Command('transform')
+  .description(
+    'Run a stage group on the dataset, as check wrote it or as the register describes it',
+  )
+  .requiredOption('--pipeline <name>', 'name of the pipeline in pipelines.yaml')
+  .addOption(
+    new Option('--group <group>', 'stage group to run')
+      .choices(STAGE_GROUPS)
+      .makeOptionMandatory(),
+  )
+  .requiredOption('--outputFile <outputFile>', 'where to write the N-Triples')
+  .option(
+    '--inputFile <inputFile>',
+    "RDF file to use instead of the dataset's distributions",
+  )
+  .option(
+    '--inputDatasetFile <inputDatasetFile>',
+    'dataset file written by check; defaults to the one of the pipeline with --inputFile, and to the register without',
+  )
+  .action(async options => {
+    await transform({
+      pipeline: options.pipeline,
+      stage: options.group,
+      datasetFile: options.inputDatasetFile,
+      inputFile: options.inputFile,
+      outputFile: options.outputFile,
+    });
+  });
+
 /**
- * Run one stage group, from the dataset's own data dump, or from an input
- * file with the dataset metadata the check step wrote.
+ * Run one stage group on the dataset from a dataset file the check step wrote,
+ * or else from the register or the pipeline's local description. An input
+ * file replaces the dataset's distributions; without a dataset file it takes
+ * the metadata from the pipeline's own.
  */
 export async function transform({
   pipeline,
   stage,
-  input,
+  datasetFile,
+  inputFile,
   outputFile,
 }: {
   pipeline: string;
   stage: StageGroupName;
-  input?: {file: string; datasetFile: string};
+  datasetFile?: string;
+  inputFile?: string;
   outputFile: string;
 }): Promise<void> {
   const pipelineConfig = await getPipelineConfig(pipeline);
+  const sourceDatasetFile =
+    datasetFile ??
+    (inputFile === undefined ? undefined : pipelineConfig.output.paths.dataset);
   await runTransform({
     name: `${pipeline}-${stage}`,
-    source: input
-      ? {inputFile: input.file, datasetFile: input.datasetFile}
-      : {dataset: datasetOptions(pipelineConfig)},
+    source:
+      sourceDatasetFile === undefined
+        ? {dataset: datasetOptions(pipelineConfig)}
+        : {datasetFile: sourceDatasetFile, inputFile},
     qlever: qleverOptions(),
     stages: {
       group: stage,

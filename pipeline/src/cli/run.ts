@@ -1,5 +1,5 @@
 import {mkdir} from 'node:fs/promises';
-import {parseArgs} from 'node:util';
+import {Command} from '@commander-js/extra-typings';
 import {getPipelineConfig} from '../config.js';
 import logger from '../logger.js';
 import type {StageGroupName} from '../pipeline/scan-stages.js';
@@ -10,21 +10,18 @@ import {record} from './record.js';
 import {transform} from './transform.js';
 import {upload} from './upload.js';
 
-const {positionals, values} = parseArgs({
-  allowPositionals: true,
-  options: {upload: {type: 'boolean', default: false}},
-});
-if (positionals.length !== 1) {
-  console.error('Usage: run <name> [--upload]');
-  process.exit(1);
-}
-
-try {
-  await run(positionals[0], values.upload);
-} catch (error) {
-  logger.error(error, 'Pipeline failed');
-  process.exitCode = 1;
-}
+export const command = new Command('run')
+  .description('Run the full pipeline')
+  .requiredOption('--pipeline <name>', 'name of the pipeline in pipelines.yaml')
+  .option(
+    '--local',
+    'allow file: distributions in the local dataset description',
+    false,
+  )
+  .option('--upload', 'upload and record; dry-runs the upload without', false)
+  .action(async options => {
+    await run(options);
+  });
 
 /**
  * Simulates the Argo workflow locally. Everything here is what Argo does
@@ -32,12 +29,20 @@ try {
  * passing output parameters on as strings, and deciding with `when:`
  * conditions which steps run. Each step call stands for one Argo task.
  */
-async function run(pipeline: string, doUpload: boolean) {
+export async function run({
+  pipeline,
+  upload: doUpload,
+  local,
+}: {
+  pipeline: string;
+  upload: boolean;
+  local: boolean;
+}): Promise<void> {
   // Workflow parameters: the shared volume and the paths on it.
   const {dir, files, paths} = (await getPipelineConfig(pipeline)).output;
   await mkdir(dir, {recursive: true});
 
-  const checked = await check({pipeline, datasetFile: paths.dataset});
+  const checked = await check({pipeline, datasetFile: paths.dataset, local});
 
   // when: {{steps.check.outputs.parameters.status}} == ready
   if (checked.status !== 'ready') {
@@ -52,6 +57,7 @@ async function run(pipeline: string, doUpload: boolean) {
     await transform({
       pipeline,
       stage: 'nde-schema-ap',
+      datasetFile: paths.dataset,
       outputFile: paths.schemaAp,
     });
   }
@@ -59,9 +65,8 @@ async function run(pipeline: string, doUpload: boolean) {
   await transform({
     pipeline,
     stage: 'edm',
-    input: runSchemaAp
-      ? {file: paths.schemaAp, datasetFile: paths.dataset}
-      : undefined,
+    datasetFile: paths.dataset,
+    inputFile: runSchemaAp ? paths.schemaAp : undefined,
     outputFile: paths.nt,
   });
 

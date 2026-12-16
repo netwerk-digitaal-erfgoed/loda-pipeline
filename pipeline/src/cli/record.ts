@@ -1,6 +1,26 @@
+import {Command} from '@commander-js/extra-typings';
 import {recordProcessed} from '../check/provenance.js';
 import {getPipelineConfig} from '../config.js';
 import {provenanceDir} from './options.js';
+
+export const command = new Command('record')
+  .description('Create or update the provenance record of the dataset')
+  .requiredOption('--pipeline <name>', 'name of the pipeline in pipelines.yaml')
+  .requiredOption(
+    '--fingerprint <fingerprint>',
+    'source fingerprint reported by check; empty when it had none',
+  )
+  .requiredOption(
+    '--pipelineVersion <pipelineVersion>',
+    'pipeline version reported by check',
+  )
+  .action(async options => {
+    await record({
+      pipeline: options.pipeline,
+      sourceFingerprint: options.fingerprint,
+      pipelineVersion: options.pipelineVersion,
+    });
+  });
 
 /**
  * Record that the dataset was processed and published. Takes the change

@@ -1,3 +1,4 @@
+import {Command} from '@commander-js/extra-typings';
 import {runCheck} from '../check/index.js';
 import {applicationConfig, getPipelineConfig} from '../config.js';
 import {
@@ -7,6 +8,17 @@ import {
   provenanceDir,
   qleverOptions,
 } from './options.js';
+
+export const command = new Command('check')
+  .description(
+    'Check whether the dataset needs processing; prints the result as JSON',
+  )
+  .requiredOption('--pipeline <name>', 'name of the pipeline in pipelines.yaml')
+  .action(async ({pipeline}) => {
+    const {paths} = (await getPipelineConfig(pipeline)).output;
+    const output = await check({pipeline, datasetFile: paths.dataset});
+    console.log(JSON.stringify(output));
+  });
 
 export interface CheckOutput {
   status: 'skipped' | 'ready';
@@ -24,14 +36,16 @@ export interface CheckOutput {
 export async function check({
   pipeline,
   datasetFile,
+  local,
 }: {
   pipeline: string;
   datasetFile: string;
+  local?: boolean;
 }): Promise<CheckOutput> {
   const pipelineConfig = await getPipelineConfig(pipeline);
   const result = await runCheck({
     pipelineName: pipeline,
-    dataset: datasetOptions(pipelineConfig),
+    dataset: datasetOptions(pipelineConfig, local),
     qlever: qleverOptions(),
     provenanceDir: provenanceDir(),
     version: {

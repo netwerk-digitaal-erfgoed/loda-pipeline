@@ -1,6 +1,24 @@
+import {Command} from '@commander-js/extra-typings';
 import {applicationConfig} from '../config.js';
 import logger from '../logger.js';
 import {upload as uploadFiles} from '../upload/upload.js';
+
+export const command = new Command('upload')
+  .description('Upload the distributions and description to S3')
+  .requiredOption('--pipeline <name>', 'name of the pipeline in pipelines.yaml')
+  .requiredOption('--file-nt <path-to-nt>', 'gzipped EDM N-Triples')
+  .requiredOption('--file-xml <path-to-xml>', 'zipped EDM XML')
+  .requiredOption('--description <path-to-description>', 'dataset description')
+  .option('--dry-run', 'log what would be uploaded without uploading', false)
+  .action(async options => {
+    await upload({
+      pipeline: options.pipeline,
+      ntGzFile: options.fileNt,
+      edmXmlZipFile: options.fileXml,
+      descriptionFile: options.description,
+      upload: !options.dryRun,
+    });
+  });
 
 /** Upload the distributions and description; a dry run without `upload`. */
 export async function upload({
