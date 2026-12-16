@@ -1,7 +1,6 @@
 import {createHash} from 'node:crypto';
 import {glob, readFile} from 'node:fs/promises';
 import path from 'node:path';
-import {PipelineConfig} from '../config.js';
 
 /**
  * A version of everything that determines the pipeline's output for a dataset:
@@ -9,7 +8,7 @@ import {PipelineConfig} from '../config.js';
  * rdf2edm image. Opaque; only ever compared for equality.
  */
 export async function computePipelineVersion(
-  {dataset, overrides}: PipelineConfig,
+  {dataset, overrides}: {dataset: unknown; overrides?: string[]},
   configDirs: string[],
   rdf2edmImage: string,
 ): Promise<string> {

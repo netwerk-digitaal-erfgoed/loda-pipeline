@@ -1,17 +1,14 @@
 import {mkdir} from 'node:fs/promises';
-import path from 'node:path';
 import {parseArgs} from 'node:util';
 import {getPipelineConfig} from '../config.js';
 import logger from '../logger.js';
-import type {StageGroupName} from '../transform/stages.js';
-import {
-  checkStep,
-  describeStep,
-  rdf2edmStep,
-  recordStep,
-  transformStep,
-  uploadStep,
-} from './steps.js';
+import type {StageGroupName} from '../pipeline/scan-stages.js';
+import {check} from './check.js';
+import {describe} from './describe.js';
+import {rdf2edm} from './rdf2edm.js';
+import {record} from './record.js';
+import {transform} from './transform.js';
+import {upload} from './upload.js';
 
 const {positionals, values} = parseArgs({
   allowPositionals: true,
@@ -35,74 +32,68 @@ try {
  * passing output parameters on as strings, and deciding with `when:`
  * conditions which steps run. Each step call stands for one Argo task.
  */
-async function run(pipeline: string, upload: boolean) {
-  // Workflow parameters: the paths on the shared volume.
-  const {dir, files} = (await getPipelineConfig(pipeline)).output;
-  const baseName = path.parse(files.nt).name;
-  const volume = {
-    dir,
-    datasetFile: path.join(dir, `${baseName}.dataset.json`),
-    schemaApFile: path.join(dir, `${baseName}.nde-schema-ap.nt`),
-    ntFile: files.nt,
-    ntGzFile: files.ntGz,
-    edmXmlZipFile: files.edmXmlZip,
-    descriptionFile: files.description,
-  };
-  const onVolume = (file: string) => path.join(volume.dir, file);
-  await mkdir(volume.dir, {recursive: true});
+async function run(pipeline: string, doUpload: boolean) {
+  // Workflow parameters: the shared volume and the paths on it.
+  const {dir, files, paths} = (await getPipelineConfig(pipeline)).output;
+  await mkdir(dir, {recursive: true});
 
-  const check = await checkStep({
-    pipeline,
-    datasetFile: volume.datasetFile,
-  });
+  const checked = await check({pipeline, datasetFile: paths.dataset});
 
   // when: {{steps.check.outputs.parameters.status}} == ready
-  if (check.status !== 'ready') {
+  if (checked.status !== 'ready') {
     logger.info('Dataset unchanged since the last run; nothing to do');
     return;
   }
-  const groups = JSON.parse(check.groups) as StageGroupName[];
+  const groups = JSON.parse(checked.groups) as StageGroupName[];
 
   // when: nde-schema-ap in {{steps.check.outputs.parameters.groups}}
   const runSchemaAp = groups.includes('nde-schema-ap');
   if (runSchemaAp) {
-    await transformStep({
+    await transform({
       pipeline,
       stage: 'nde-schema-ap',
-      outputFile: volume.schemaApFile,
+      outputFile: paths.schemaAp,
     });
   }
 
-  await transformStep({
+  await transform({
     pipeline,
     stage: 'edm',
-    inputFile: runSchemaAp ? volume.schemaApFile : undefined,
-    outputFile: onVolume(volume.ntFile),
+    input: runSchemaAp
+      ? {file: paths.schemaAp, datasetFile: paths.dataset}
+      : undefined,
+    outputFile: paths.nt,
   });
 
-  await rdf2edmStep({
-    mountDir: volume.dir,
-    inputFile: volume.ntFile,
-    outputFile: volume.edmXmlZipFile,
+  await rdf2edm({
+    mountDir: dir,
+    inputFile: files.nt,
+    outputFile: files.edmXmlZip,
   });
 
-  await describeStep({
+  await describe({
     pipeline,
-    datasetFile: volume.datasetFile,
-    ntFile: onVolume(volume.ntFile),
-    ntGzFile: onVolume(volume.ntGzFile),
-    edmXmlZipFile: onVolume(volume.edmXmlZipFile),
-    descriptionFile: onVolume(volume.descriptionFile),
+    datasetFile: paths.dataset,
+    ntFile: paths.nt,
+    ntGzFile: paths.ntGz,
+    edmXmlZipFile: paths.edmXmlZip,
+    descriptionFile: paths.description,
   });
 
-  await uploadStep({pipeline, upload});
+  await upload({
+    pipeline,
+    ntGzFile: paths.ntGz,
+    edmXmlZipFile: paths.edmXmlZip,
+    descriptionFile: paths.description,
+    upload: doUpload,
+  });
 
   // when: {{workflow.parameters.upload}} == true
-  if (upload) {
-    await recordStep({
+  if (doUpload) {
+    await record({
       pipeline,
-      sourceFingerprint: check.sourceFingerprint,
-      pipelineVersion: check.pipelineVersion,
+      sourceFingerprint: checked.sourceFingerprint,
+      pipelineVersion: checked.pipelineVersion,
     });
   }
 }

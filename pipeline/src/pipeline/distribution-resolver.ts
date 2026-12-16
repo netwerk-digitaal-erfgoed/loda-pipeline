@@ -7,14 +7,21 @@ import {
   type StageOutputResolver,
 } from '@lde/pipeline';
 import {createQlever, type Importer, type Server} from '@lde/sparql-qlever';
-import type {ApplicationConfig} from '../config.js';
+export interface QleverOptions {
+  /** Where data dumps are downloaded and indexed. */
+  importsDir: string;
+  memoryGb: number;
+  mode: 'docker' | 'native' | 'remote';
+  /** The Docker image, used in `docker` mode. */
+  image: string;
+}
 
-export async function createQleverResolvers(
-  importsDir: string,
-  qleverMemoryGb: number,
-  qleverEnv: ApplicationConfig['QLEVER_ENV'],
-  qleverImage: string,
-): Promise<{
+export async function createQleverResolvers({
+  importsDir,
+  memoryGb,
+  mode,
+  image,
+}: QleverOptions): Promise<{
   distributionResolver: ImportResolver;
   stageOutputResolver: StageOutputResolver;
 }> {
@@ -24,19 +31,19 @@ export async function createQleverResolvers(
   const qleverOptions = {
     dataDir: resolve(importsDir),
     serverOptions: {
-      'memory-max-size': `${qleverMemoryGb}G`,
+      'memory-max-size': `${memoryGb}G`,
     },
   };
 
   const qlever = createQlever(
-    qleverEnv === 'docker'
+    mode === 'docker'
       ? {
           ...qleverOptions,
           mode: 'docker',
-          image: qleverImage,
+          image,
           containerName: 'loda-qlever',
         }
-      : {...qleverOptions, mode: qleverEnv},
+      : {...qleverOptions, mode},
   );
 
   return {

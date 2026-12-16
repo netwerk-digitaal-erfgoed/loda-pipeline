@@ -7,20 +7,37 @@ import {
   RegistrySelector,
 } from '@lde/pipeline';
 import {Parser, Store} from 'n3';
-import {applicationConfig} from '../config.js';
+import {readDatasetFile} from '../check/dataset-file.js';
 import logger from '../logger.js';
 
 const DCAT_PREFIX = 'http://www.w3.org/ns/dcat#';
 const dcat = (term: string) => `${DCAT_PREFIX}${term}`;
 
-export async function createDatasetSelector(
-  datasetIri: URL,
-  registryEndpoint: URL,
-  datasetFilePath?: string,
-): Promise<DatasetSelector> {
+export interface DatasetSelectorOptions {
+  datasetIri: URL;
+  registryEndpoint: URL;
+  /** A local dataset description, used instead of the register when it lists distributions. */
+  datasetDescriptionFile?: string;
+  /** Whether the local description may list `file:` distributions. */
+  allowLocalDistributions: boolean;
+}
+
+/**
+ * Selects the dataset: from its local dataset description if that lists
+ * distributions, otherwise from the dataset register.
+ */
+export async function createDatasetSelector({
+  datasetIri,
+  registryEndpoint,
+  datasetDescriptionFile,
+  allowLocalDistributions,
+}: DatasetSelectorOptions): Promise<DatasetSelector> {
   // Check for a dataset.ttl with supplemental distributions.
-  if (datasetFilePath) {
-    const distributions = await readLocalDistributions(datasetFilePath);
+  if (datasetDescriptionFile) {
+    const distributions = await readLocalDistributions(
+      datasetDescriptionFile,
+      allowLocalDistributions,
+    );
 
     if (distributions.length > 0) {
       logger.debug(
@@ -59,11 +76,26 @@ export async function selectOne(
   throw new Error(`Reached unreachable statement`);
 }
 
-const localFilesAllowed = (): boolean =>
-  applicationConfig.ALLOW_LOCAL_DISTRIBUTIONS;
+/**
+ * Selects a dataset read from one RDF file only, with the metadata written by
+ * the check step, which the queries bind to.
+ */
+export async function createInputSelector(
+  inputFile: string,
+  datasetFile: string,
+): Promise<DatasetSelector> {
+  const dataset = await readDatasetFile(datasetFile);
+  return new ManualDatasetSelection([
+    new Dataset({
+      ...dataset,
+      distributions: [Distribution.localFile(inputFile)],
+    }),
+  ]);
+}
 
 async function readLocalDistributions(
   ttlPath: string,
+  allowLocalDistributions: boolean,
 ): Promise<Distribution[]> {
   let ttl: string;
   try {
@@ -82,7 +114,7 @@ async function readLocalDistributions(
         .map(urlQuad => {
           const url = new URL(urlQuad.object.value);
           if (url.protocol === 'file:') {
-            if (!localFilesAllowed()) {
+            if (!allowLocalDistributions) {
               throw new Error(
                 `${url} points to a local file; set ALLOW_LOCAL_DISTRIBUTIONS=true to use it`,
               );

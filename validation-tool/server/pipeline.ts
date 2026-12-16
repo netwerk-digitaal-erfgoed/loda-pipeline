@@ -23,7 +23,7 @@ const LOG_LEVELS: Record<number, string> = {
 function pipelineCli(repoDir: string, pipeline: string): ChildProcess {
   return spawn(
     process.execPath,
-    ['--import', 'tsx', 'pipeline/src/index.ts', pipeline],
+    ['--import', 'tsx', 'pipeline/src/cli/run.ts', pipeline],
     {
       cwd: repoDir,
       stdio: ['ignore', 'pipe', 'pipe'],

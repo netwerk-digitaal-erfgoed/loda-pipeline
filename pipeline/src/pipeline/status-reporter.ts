@@ -1,16 +1,13 @@
 import type {PipelineEvent, Reporter} from '@lde/pipeline';
 
-export type PipelineStatus = 'succeeded' | 'failed' | 'skipped';
-
 /**
- * Derives the outcome of a pipeline run from its events, because
- * `Pipeline.run` resolves the same whether the dataset was processed, failed
- * or was skipped as unchanged.
+ * Collects the errors of a pipeline run from its events, because
+ * `Pipeline.run` resolves the same whether the dataset was processed or
+ * failed.
  */
 export class StatusAwareReporter implements Reporter {
   readonly errors: Error[] = [];
   private quadsGenerated = 0;
-  private skippedUnchanged = false;
 
   onEvent(event: PipelineEvent): void {
     switch (event.type) {
@@ -21,11 +18,7 @@ export class StatusAwareReporter implements Reporter {
         this.errors.push(event.error);
         break;
       case 'datasetSkipped':
-        if (event.reason.code === 'unchanged') {
-          this.skippedUnchanged = true;
-        } else {
-          this.errors.push(event.error ?? new Error(event.reason.message));
-        }
+        this.errors.push(event.error ?? new Error(event.reason.message));
         break;
       case 'selectionEmpty':
         this.errors.push(new Error(event.message));
@@ -33,13 +26,16 @@ export class StatusAwareReporter implements Reporter {
     }
   }
 
-  get status(): PipelineStatus {
+  /** Throws when the run failed or generated no triples. */
+  assertSucceeded(name: string): void {
     if (this.errors.length > 0) {
-      return 'failed';
+      throw new AggregateError(
+        this.errors,
+        `The ${name} pipeline failed with ${this.errors.length} error(s)`,
+      );
     }
-    if (this.skippedUnchanged) {
-      return 'skipped';
+    if (this.quadsGenerated === 0) {
+      throw new Error(`The ${name} pipeline generated no triples`);
     }
-    return this.quadsGenerated > 0 ? 'succeeded' : 'failed';
   }
 }

@@ -2,16 +2,28 @@ import {createReadStream} from 'node:fs';
 import {S3Client} from '@aws-sdk/client-s3';
 import {Upload} from '@aws-sdk/lib-storage';
 import type {Logger} from 'pino';
-import {applicationConfig, type PipelineConfig} from '../config.js';
 import {
   type DistributionFile,
   getDistributionFileName,
 } from '../distribution.js';
 
+export interface S3Options {
+  endpoint: string;
+  region: string;
+  forcePathStyle: boolean;
+  accessKeyId?: string;
+  secretAccessKey?: string;
+}
+
 export interface UploadOptions {
+  /** Names the uploaded objects. */
+  pipelineName: string;
+  /** The local path of each published file. */
+  paths: Record<DistributionFile, string>;
+  bucket: string;
+  s3: S3Options;
   dryRun: boolean;
   logger: Logger;
-  notBefore?: Date;
 }
 
 const uploads: {file: DistributionFile; contentType: string}[] = [
@@ -20,19 +32,20 @@ const uploads: {file: DistributionFile; contentType: string}[] = [
   {file: 'description', contentType: 'text/turtle'},
 ];
 
-export async function upload(
-  pipelineConfig: PipelineConfig,
-  {dryRun, logger}: UploadOptions,
-): Promise<void> {
-  const {output} = pipelineConfig;
-
+export async function upload({
+  pipelineName,
+  paths,
+  bucket,
+  s3,
+  dryRun,
+  logger,
+}: UploadOptions): Promise<void> {
   const objects = uploads.map(({file, contentType}) => ({
-    path: output.paths[file],
-    key: getDistributionFileName(pipelineConfig.name, file),
+    path: paths[file],
+    key: getDistributionFileName(pipelineName, file),
     contentType,
   }));
 
-  const bucket = applicationConfig.S3_BUCKET;
   if (dryRun) {
     for (const {path, key} of objects) {
       logger.info({path, bucket, key}, 'Would upload; pass --upload to upload');
@@ -40,7 +53,7 @@ export async function upload(
     return;
   }
 
-  const client = createS3Client();
+  const client = createS3Client(s3);
   try {
     for (const {path, key, contentType} of objects) {
       logger.info({path, bucket, key}, 'Uploading');
@@ -59,19 +72,21 @@ export async function upload(
   }
 }
 
-function createS3Client(): S3Client {
-  const {S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY} = applicationConfig;
+function createS3Client({
+  endpoint,
+  region,
+  forcePathStyle,
+  accessKeyId,
+  secretAccessKey,
+}: S3Options): S3Client {
   return new S3Client({
     credentials:
-      S3_ACCESS_KEY_ID && S3_SECRET_ACCESS_KEY
-        ? {
-            accessKeyId: S3_ACCESS_KEY_ID,
-            secretAccessKey: S3_SECRET_ACCESS_KEY,
-          }
+      accessKeyId && secretAccessKey
+        ? {accessKeyId, secretAccessKey}
         : undefined,
-    endpoint: applicationConfig.S3_ENDPOINT,
-    region: applicationConfig.S3_REGION,
-    forcePathStyle: applicationConfig.S3_FORCE_PATH_STYLE,
+    endpoint,
+    region,
+    forcePathStyle,
     requestChecksumCalculation: 'WHEN_REQUIRED',
     responseChecksumValidation: 'WHEN_REQUIRED',
   });

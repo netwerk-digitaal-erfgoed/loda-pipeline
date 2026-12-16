@@ -6,10 +6,12 @@ import path from 'node:path';
  * SCHEMA-AP-NDE, then SCHEMA-AP-NDE to EDM. Each is a directory in the base and
  * override directories.
  */
-const STAGE_GROUPS = ['nde-schema-ap', 'edm'];
+export const STAGE_GROUPS = ['nde-schema-ap', 'edm'] as const;
+
+export type StageGroupName = (typeof STAGE_GROUPS)[number];
 
 export interface StageGroup {
-  name: string;
+  name: StageGroupName;
   /** The SHACL shapes that the output of the group's last stage must conform to. */
   shapesFile: string;
   stages: StageDefinition[];
@@ -49,7 +51,7 @@ async function scanStageGroup(
   );
 }
 
-async function existingDirs(dirs: string[]): Promise<string[]> {
+export async function existingDirs(dirs: string[]): Promise<string[]> {
   const exists = await Promise.all(
     dirs.map(dir =>
       access(dir).then(

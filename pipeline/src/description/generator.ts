@@ -3,31 +3,43 @@ import {relative, sep} from 'node:path';
 import type {Dataset} from '@lde/dataset';
 import handlebars from 'handlebars';
 import * as z from 'zod';
-import {applicationConfig, type PipelineConfig} from '../config.js';
-import {getDistributionUrl} from '../distribution.js';
 import {scanStageGroups} from '../pipeline/scan-stages.js';
 
-export interface DistributionMetadata {
+interface DistributionMetadata {
   /** Path of the distribution file. */
   path: string;
   /** Triples in the N-Triples distribution, records in the EDM XML one. */
   count: number;
+  /** Where the distribution is published. */
+  url: string;
 }
 
-export interface GenerateDescriptionOptions {
+/** Values that replace those taken from the source dataset. */
+export interface DescriptionOverrides {
+  title?: string;
+  createdDate?: string;
+  creator?: {uri?: string; name?: string};
+  language?: string;
+}
+
+interface GenerateDescriptionOptions {
   /** The source dataset the distributions were generated from. */
   dataset: Dataset;
+  /** Identifies the output dataset. */
+  id: string;
+  overrides?: DescriptionOverrides;
   distributions: {
     /** Gzipped N-Triples. */
     nt: DistributionMetadata;
     /** Zip of EDM XML records. */
     xml: DistributionMetadata;
   };
-  pipelineConfig: PipelineConfig;
+  /** Published URLs of the query files that transformed the data. */
+  queryFiles: string[];
+  /** The Handlebars template of the description. */
+  templateFile: string;
   /** Where to write the description. */
   outputPath: string;
-  /** When the distributions were created. @default now */
-  createdAt?: Date;
 }
 
 const DistributionValues = z.object({
@@ -63,33 +75,27 @@ const DatasetDescriptionData = z.object({
 type DatasetDescriptionData = z.infer<typeof DatasetDescriptionData>;
 
 /**
- * Render the description of the pipeline's output dataset from the
- * `datasetdescription.ttl.hbs` template in the base config directory and write
- * it to the output path.
+ * Render the description of the output dataset from the template and write it
+ * to the output path.
  */
 export async function generateDescription({
   dataset,
+  id,
+  overrides,
   distributions,
-  pipelineConfig,
+  queryFiles,
+  templateFile,
   outputPath,
-  createdAt = new Date(),
 }: GenerateDescriptionOptions): Promise<void> {
-  const [template, queryFiles, nt, xml] = await Promise.all([
-    readFile(
-      applicationConfig.getPath(
-        applicationConfig.BASE_CONFIG_DIR,
-        'datasetdescription.ttl.hbs',
-      ),
-      'utf-8',
-    ),
-    getQueryFiles(pipelineConfig.overrides),
-    toDistributionValues(pipelineConfig, distributions.nt, 'ntGz'),
-    toDistributionValues(pipelineConfig, distributions.xml, 'edmXmlZip'),
+  const [template, nt, xml] = await Promise.all([
+    readFile(templateFile, 'utf-8'),
+    toDistributionValues(distributions.nt),
+    toDistributionValues(distributions.xml),
   ]);
 
-  const createdDateTime = createdAt.toISOString();
+  const createdDateTime = new Date().toISOString();
   const data = DatasetDescriptionData.parse({
-    dataset: toDatasetValues(dataset, pipelineConfig),
+    dataset: toDatasetValues(dataset, id, overrides),
     distribution: {
       createdDate: createdDateTime.slice(0, 10),
       createdDateTime,
@@ -97,7 +103,7 @@ export async function generateDescription({
       nt,
       xml,
     },
-  } satisfies DatasetDescriptionData);
+  });
 
   await writeFile(
     outputPath,
@@ -107,21 +113,20 @@ export async function generateDescription({
 
 function toDatasetValues(
   dataset: Dataset,
-  pipelineConfig: PipelineConfig,
-): DatasetDescriptionData['dataset'] {
-  const configured = pipelineConfig.dataset.description;
-
-  return DatasetDescriptionData.shape.dataset.parse({
-    id: pipelineConfig.name,
-    title: configured?.title ?? dataset.title['nl'],
+  id: string,
+  overrides?: DescriptionOverrides,
+): Partial<DatasetDescriptionData['dataset']> {
+  return {
+    id,
+    title: overrides?.title ?? dataset.title['nl'],
     creator: {
-      uri: configured?.creator?.uri ?? dataset.creator[0]?.iri.href,
-      name: configured?.creator?.name ?? dataset.creator[0]?.name['nl'],
+      uri: overrides?.creator?.uri ?? dataset.creator[0]?.iri.href,
+      name: overrides?.creator?.name ?? dataset.creator[0]?.name['nl'],
     },
-    createdDate: configured?.createdDate,
-    language: toLanguageValue(configured?.language ?? dataset.language[0]),
+    createdDate: overrides?.createdDate,
+    language: toLanguageValue(overrides?.language ?? dataset.language[0]),
     sourceDataset: dataset.iri.href,
-  } satisfies Partial<DatasetDescriptionData['dataset']>);
+  };
 }
 
 function toLanguageValue(
@@ -133,28 +138,39 @@ function toLanguageValue(
   return URL.canParse(language) ? {iri: language} : {code: language};
 }
 
-async function toDistributionValues(
-  pipelineConfig: PipelineConfig,
-  {path, count}: DistributionMetadata,
-  file: 'ntGz' | 'edmXmlZip',
-): Promise<z.infer<typeof DistributionValues>> {
+async function toDistributionValues({
+  path,
+  count,
+  url,
+}: DistributionMetadata): Promise<z.infer<typeof DistributionValues>> {
   return {
     numTriples: count,
     numBytes: (await stat(path)).size,
-    contentUrl: getDistributionUrl(
-      applicationConfig.DISTRIBUTION_BASE,
-      pipelineConfig.name,
-      file,
-    ),
+    contentUrl: url,
   };
 }
 
-/** The published URLs of the query files of every stage group. */
-async function getQueryFiles(overrides?: string[]): Promise<string[]> {
-  const stageGroups = await scanStageGroups(
-    applicationConfig.getPath(applicationConfig.BASE_CONFIG_DIR),
-    overrides?.map(dir => applicationConfig.getPath(dir)),
-  );
+export interface QueryFileOptions {
+  /** The base config directory, with a directory per stage group. */
+  baseDir: string;
+  overrideDirs: string[];
+  /** The directory the published paths are relative to. */
+  rootDir: string;
+  /** Where the query files are published. */
+  baseUrl: string;
+}
+
+/**
+ * The published URLs of the query files of every stage group: their paths
+ * relative to `rootDir`, resolved against `baseUrl`.
+ */
+export async function getQueryFileUrls({
+  baseDir,
+  overrideDirs,
+  rootDir,
+  baseUrl,
+}: QueryFileOptions): Promise<string[]> {
+  const stageGroups = await scanStageGroups(baseDir, overrideDirs);
   const files = new Set(
     stageGroups.flatMap(group =>
       group.stages.flatMap(stage => [
@@ -163,12 +179,8 @@ async function getQueryFiles(overrides?: string[]): Promise<string[]> {
       ]),
     ),
   );
-  const base = applicationConfig.QUERY_FILES_BASE.replace(/\/?$/, '/');
+  const base = baseUrl.replace(/\/?$/, '/');
   return [...files].map(
-    file =>
-      new URL(
-        relative(applicationConfig.ROOT_DIR, file).split(sep).join('/'),
-        base,
-      ).href,
+    file => new URL(relative(rootDir, file).split(sep).join('/'), base).href,
   );
 }

@@ -1,31 +1,25 @@
-import {readdir} from 'node:fs/promises';
 import path from 'node:path';
-import {applicationConfig, PipelineConfig} from '../config.js';
-import {StageGroupName} from '../transform/stages.js';
-
-const stageGroupNames: StageGroupName[] = ['nde-schema-ap', 'edm'];
+import {
+  existingDirs,
+  scanStages,
+  STAGE_GROUPS,
+  type StageGroupName,
+} from '../pipeline/scan-stages.js';
 
 /**
- * The stage groups the pipeline has its own mappings for, in the order they
- * run: those with an executor query in one of its override directories.
+ * The stage groups a pipeline has its own mappings for, in the order they
+ * run: those with a stage in one of its override directories.
  */
 export async function detectGroups(
-  pipelineConfig: PipelineConfig,
+  overrideDirs: string[],
 ): Promise<StageGroupName[]> {
-  const overrideDirs = (pipelineConfig.overrides ?? []).map(dir =>
-    applicationConfig.getPath(dir),
-  );
   const defined = await Promise.all(
-    stageGroupNames.map(async group => {
-      const files = await Promise.all(
-        overrideDirs.map(dir =>
-          readdir(path.join(dir, group)).catch(() => [] as string[]),
-        ),
+    STAGE_GROUPS.map(async group => {
+      const [first, ...rest] = await existingDirs(
+        overrideDirs.map(dir => path.join(dir, group)),
       );
-      return files
-        .flat()
-        .some(file => file.startsWith('executor') && file.endsWith('.rq'));
+      return first !== undefined && (await scanStages(first, rest)).length > 0;
     }),
   );
-  return stageGroupNames.filter((_, index) => defined[index]);
+  return STAGE_GROUPS.filter((_, index) => defined[index]);
 }

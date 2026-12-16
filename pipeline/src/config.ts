@@ -68,7 +68,7 @@ export type PipelineConfig = NamelessPipelineConfig & {
   output: OutputConfig;
 };
 
-export type OutputFile = 'nt' | DistributionFile | 'manifest';
+export type OutputFile = 'dataset' | 'schemaAp' | 'nt' | DistributionFile;
 
 export interface OutputConfig {
   dir: string;
@@ -87,23 +87,17 @@ export function createOutputConfig(
 ): OutputConfig {
   const baseName = getOutputBaseName(datasetUri);
   const files: Record<OutputFile, string> = {
+    dataset: `${baseName}.dataset.json`,
+    schemaAp: `${baseName}.nde-schema-ap.nt`,
     nt: `${baseName}.nt`,
     ntGz: getDistributionFileName(baseName, 'ntGz'),
     edmXmlZip: getDistributionFileName(baseName, 'edmXmlZip'),
     description: getDistributionFileName(baseName, 'description'),
-    manifest: `${baseName}.manifest.json`,
   };
-  return {
-    dir,
-    files,
-    paths: {
-      nt: path.join(dir, files.nt),
-      ntGz: path.join(dir, files.ntGz),
-      edmXmlZip: path.join(dir, files.edmXmlZip),
-      description: path.join(dir, files.description),
-      manifest: path.join(dir, files.manifest),
-    },
-  };
+  const paths = Object.fromEntries(
+    Object.entries(files).map(([file, name]) => [file, path.join(dir, name)]),
+  ) as Record<OutputFile, string>;
+  return {dir, files, paths};
 }
 
 /**
