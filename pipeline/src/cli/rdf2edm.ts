@@ -52,5 +52,10 @@ export async function rdf2edm(options: {
   // Lazy load the import to avoid pulling in large modules in the CLI
   const {rdf2edm: convertToEdmXml} = await import('../rdf2edm/transform.js');
 
-  await convertToEdmXml({image: applicationConfig.RDF2EDM_IMAGE, ...options});
+  await convertToEdmXml({
+    mode: applicationConfig.RDF2EDM_ENV,
+    image: applicationConfig.RDF2EDM_IMAGE,
+    agentPort: applicationConfig.RDF2EDM_AGENT_PORT,
+    ...options,
+  });
 }

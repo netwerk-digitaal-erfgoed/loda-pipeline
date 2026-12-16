@@ -1,6 +1,19 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+native=false
+if [ "${1:-}" = "--native" ]; then
+  native=true
+  shift
+fi
+
+if [ $# -lt 1 ]; then
+  echo "Usage: scripts/run [--native] <pipeline> [run flags, e.g. --upload]" >&2
+  exit 1
+fi
+
+cd "$(dirname "$0")/.."
+
 if [ ! -d "imports" ]; then 
    mkdir imports
 fi
@@ -9,23 +22,11 @@ if [ ! -d "output" ]; then
    mkdir output
 fi
 
-native=false
-if [ "${1:-}" = "--native" ]; then
-  native=true
-  shift
-fi
-
-if [ $# -lt 1 ]; then
-  echo "Usage: scripts/run [--native] <pipeline> [pipeline flags, e.g. --upload]" >&2
-  exit 1
-fi
-
-cd "$(dirname "$0")/.."
-
-if [ "$native" = true ]; then
-  QLEVER_ENV=native exec npm run pipeline:start -- "$@"
-fi
-
 pipeline="$1"
 shift
+
+if [ "$native" = true ]; then
+  QLEVER_ENV=native exec npm run loda -- run --pipeline "$pipeline" "$@"
+fi
+
 PIPELINE="$pipeline" PIPELINE_FLAGS="$*" exec docker compose up --build --exit-code-from pipeline

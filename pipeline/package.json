@@ -26,6 +26,7 @@
     "@lde/sparql-qlever": "0.24.0",
     "@lde/task-runner": "0.4.0",
     "@lde/task-runner-docker": "0.5.1",
+    "@lde/task-runner-http": "0.2.0",
     "commander": "^15.1.0",
     "env-schema": "^8.0.0",
     "filenamify-url": "^4.0.0",

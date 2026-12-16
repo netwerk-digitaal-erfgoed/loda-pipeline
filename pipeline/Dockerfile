@@ -1,3 +1,4 @@
+# Build context: project root
 FROM node:26-alpine AS build
 
 WORKDIR /app
@@ -18,7 +19,6 @@ RUN apk add --no-cache tini
 
 ENV NODE_ENV=production
 ENV QLEVER_ENV=remote
-ENV RDF2EDM_ENV=remote
 
 WORKDIR /app/
 
