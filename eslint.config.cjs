@@ -47,7 +47,7 @@ module.exports = [
       parser: tseslint.parser,
       parserOptions: {
         sourceType: 'module',
-        project: './pipeline/tsconfig.json',
+        project: ['./pipeline/tsconfig.json', './pipeline/tsconfig.test.json'],
       },
     },
     rules: {

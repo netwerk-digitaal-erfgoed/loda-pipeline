@@ -6,7 +6,7 @@ WORKDIR /app
 COPY package*.json tsconfig.json ./
 COPY pipeline/package.json pipeline/
 
-RUN npm ci -w pipeline --include-workspace-root
+RUN npm pkg delete scripts.prepare && npm ci -w pipeline --include-workspace-root
 
 COPY pipeline pipeline
 
@@ -25,7 +25,7 @@ WORKDIR /app/
 COPY package*.json ./
 COPY pipeline/package.json pipeline/
 
-RUN npm ci --omit=dev -w pipeline
+RUN npm pkg delete scripts.prepare && npm ci --omit=dev -w pipeline
 
 COPY --from=build /app/pipeline/build /app/pipeline/build
 COPY pipelines /app/pipelines

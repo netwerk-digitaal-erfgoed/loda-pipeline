@@ -1,0 +1,42 @@
+PREFIX edtf: <http://id.loc.gov/datatypes/edtf/>
+PREFIX sdo: <https://schema.org/>
+
+CONSTRUCT {
+  $this sdo:creator ?creator .
+  ?creator sdo:name ?creatorName .
+  $this sdo:locationCreated ?place .
+  ?place a sdo:Place ;
+    sdo:name ?placeName .
+  $this sdo:description ?description .
+  ?media sdo:license ?license .
+  $this sdo:dateCreated ?dateCreated .
+}
+WHERE {
+  {
+    $this sdo:creator ?_creatorText .
+    FILTER(ISLITERAL(?_creatorText))
+    BIND(IRI(CONCAT(STR($this), "#creator-", ENCODE_FOR_URI(STR(?_creatorText)))) AS ?creator)
+    BIND(STRLANG(STR(?_creatorText), "nl") AS ?creatorName)
+  }
+  UNION {
+    $this sdo:locationCreated ?_placeText .
+    FILTER(ISLITERAL(?_placeText))
+    BIND(IRI(CONCAT(STR($this), "#place-", ENCODE_FOR_URI(STR(?_placeText)))) AS ?place)
+    BIND(STRLANG(STR(?_placeText), "nl") AS ?placeName)
+  }
+  UNION {
+    $this sdo:comment ?_comment .
+    BIND(STRLANG(STR(?_comment), "nl") AS ?description)
+  }
+  UNION {
+    $this sdo:license ?license ;
+      sdo:associatedMedia ?media .
+    FILTER(ISIRI(?media))
+    FILTER NOT EXISTS { ?media sdo:license ?_mediaLicense }
+  }
+  UNION {
+    $this sdo:dateCreated ?_date .
+    FILTER(REGEX(STR(?_date), "^ca\\. [0-9]{4}$"))
+    BIND(STRDT(CONCAT(STRAFTER(STR(?_date), "ca. "), "~"), edtf:EDTF) AS ?dateCreated)
+  }
+}

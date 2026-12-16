@@ -10,7 +10,8 @@
   },
   "scripts": {
     "loda": "tsx src/cli/index.ts",
-    "test": "vitest run",
+    "test": "vitest run --project unit",
+    "test:e2e": "vitest run --project e2e",
     "compile": "tsc"
   },
   "dependencies": {

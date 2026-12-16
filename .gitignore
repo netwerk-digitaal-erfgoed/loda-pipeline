@@ -6,4 +6,5 @@ local/
 .measure/
 .run-all/
 .env
+!pipeline/test/mock/root/.env
 .vscode

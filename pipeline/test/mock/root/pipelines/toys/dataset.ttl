@@ -1,0 +1,6 @@
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+
+[] dcat:distribution [
+  dcat:accessURL <houten-speelgoed.ttl> ;
+  dcat:mediaType <https://www.iana.org/assignments/media-types/text/turtle>
+] .

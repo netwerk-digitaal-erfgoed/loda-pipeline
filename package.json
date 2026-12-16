@@ -11,11 +11,19 @@
   ],
   "scripts": {
     "loda": "ROOT_DIR=$(pwd) npm run loda -w pipeline --",
-    "pipeline:test": "npm run test -w pipeline --",
+    "test": "npm run test -w pipeline --",
+    "test:e2e": "npm run test:e2e -w pipeline --",
     "validation-tool:start": "npm run dev -w validation-tool",
     "lint": "eslint . && prettier --check pipeline/src validation-tool/src",
     "fix": "eslint --fix . && prettier --write pipeline/src validation-tool/src",
-    "clean": "rm -rf pipeline/build/ imports/ output/"
+    "clean": "rm -rf pipeline/build/ imports/ output/",
+    "prepare": "husky"
+  },
+  "lint-staged": {
+    "pipeline/**": [
+      "eslint --fix --no-warn-ignored",
+      "prettier --write --ignore-unknown"
+    ]
   },
   "dependencies": {
     "@lde/pipeline": "https://github.com/daanjo3/lde/releases/download/fork-26070983/lde-pipeline.tgz",
@@ -28,6 +36,8 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-n": "^18.4.1",
     "eslint-plugin-prettier": "^5.5.6",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.0",
     "prettier": "^3.9.9",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.71.1"

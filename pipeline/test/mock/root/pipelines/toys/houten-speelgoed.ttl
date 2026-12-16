@@ -1,0 +1,97 @@
+@prefix sdo: <https://schema.org/> .
+@prefix obj: <https://collectie.houtenspeelgoed.example/id/object/> .
+@prefix term: <https://collectie.houtenspeelgoed.example/id/term/> .
+@prefix agent: <https://collectie.houtenspeelgoed.example/id/agent/> .
+
+obj:HS-001 a sdo:CreativeWork ;
+  sdo:name "Hobbelpaard met echte manen"@nl ;
+  sdo:description "Appelschimmel op gebogen latten, de staart is van paardenhaar en het zadel van rood vilt."@nl ;
+  sdo:identifier "HS-001" ;
+  sdo:dateCreated "1872"^^sdo:Date ;
+  sdo:additionalType term:speelgoed ;
+  sdo:material term:beukenhout ;
+  sdo:creator "Werkplaats Gebroeders Krul" ;
+  sdo:associatedMedia <https://collectie.houtenspeelgoed.example/id/object/HS-001#image> .
+
+<https://collectie.houtenspeelgoed.example/id/object/HS-001#image> a sdo:ImageObject ;
+  sdo:contentUrl <https://beeld.houtenspeelgoed.example/iiif/HS-001/full/max/0/default.jpg> ;
+  sdo:thumbnailUrl <https://beeld.houtenspeelgoed.example/iiif/HS-001/full/200,/0/default.jpg> ;
+  sdo:license <https://creativecommons.org/publicdomain/zero/1.0/> .
+
+obj:HS-002 a sdo:CreativeWork ;
+  sdo:name "Brommende tol"@nl ;
+  sdo:description "Beschilderde tol die bij het draaien een laag gebrom maakt, volgens de overlevering tot ergernis van de buren."@nl ;
+  sdo:identifier "HS-002" ;
+  sdo:dateCreated "1885"^^sdo:Date ;
+  sdo:additionalType term:speelgoed ;
+  sdo:material term:grenenhout ;
+  sdo:locationCreated "Zaandam" ;
+  sdo:creator agent:aaltje-krullenschaaf ;
+  sdo:associatedMedia <https://collectie.houtenspeelgoed.example/id/object/HS-002#image> .
+
+<https://collectie.houtenspeelgoed.example/id/object/HS-002#image> a sdo:ImageObject ;
+  sdo:contentUrl <https://beeld.houtenspeelgoed.example/iiif/HS-002/full/max/0/default.jpg> ;
+  sdo:thumbnailUrl <https://beeld.houtenspeelgoed.example/iiif/HS-002/full/200,/0/default.jpg> ;
+  sdo:license <https://creativecommons.org/licenses/by/4.0/> .
+
+obj:HS-003 a sdo:CreativeWork ;
+  sdo:name "Ark van Noach met twaalf dierenparen"@nl ;
+  sdo:comment "Het deksel schuift open; van de olifanten is er nog maar één over." ;
+  sdo:identifier "HS-003" ;
+  sdo:dateCreated "1861"^^sdo:Date ;
+  sdo:additionalType term:speelgoed ;
+  sdo:creator agent:teunis-houtsnipper ;
+  sdo:associatedMedia <https://collectie.houtenspeelgoed.example/id/object/HS-003#image> .
+
+<https://collectie.houtenspeelgoed.example/id/object/HS-003#image> a sdo:ImageObject ;
+  sdo:contentUrl <https://beeld.houtenspeelgoed.example/iiif/HS-003/full/max/0/default.jpg> ;
+  sdo:thumbnailUrl <https://beeld.houtenspeelgoed.example/iiif/HS-003/full/200,/0/default.jpg> ;
+  sdo:license <https://creativecommons.org/publicdomain/mark/1.0/> .
+
+obj:HS-004 a sdo:CreativeWork ;
+  sdo:name "Poppenhuis met drie verdiepingen"@nl ;
+  sdo:description "Grachtenpand in het klein, compleet met een trap die nergens heen leidt."@nl ;
+  sdo:identifier "HS-004" ;
+  sdo:dateCreated "1879"^^sdo:Date ;
+  sdo:additionalType term:speelgoed ;
+  sdo:material term:grenenhout ;
+  sdo:license <https://creativecommons.org/licenses/by-sa/4.0/> ;
+  sdo:creator agent:de-vrolijke-zaag ;
+  sdo:associatedMedia <https://collectie.houtenspeelgoed.example/id/object/HS-004#image> .
+
+<https://collectie.houtenspeelgoed.example/id/object/HS-004#image> a sdo:ImageObject ;
+  sdo:contentUrl <https://beeld.houtenspeelgoed.example/iiif/HS-004/full/max/0/default.jpg> ;
+  sdo:thumbnailUrl <https://beeld.houtenspeelgoed.example/iiif/HS-004/full/200,/0/default.jpg> .
+
+obj:HS-005 a sdo:CreativeWork ;
+  sdo:name "Kegelspel in houten kist"@nl ;
+  sdo:description "Negen kegels en twee ballen; de koning heeft een geschilderde kroon."@nl ;
+  sdo:identifier "HS-005" ;
+  sdo:dateCreated "ca. 1890" ;
+  sdo:additionalType term:speelgoed ;
+  sdo:material term:beukenhout ;
+  sdo:creator agent:teunis-houtsnipper ;
+  sdo:associatedMedia <https://collectie.houtenspeelgoed.example/id/object/HS-005#image> .
+
+<https://collectie.houtenspeelgoed.example/id/object/HS-005#image> a sdo:ImageObject ;
+  sdo:contentUrl <https://beeld.houtenspeelgoed.example/iiif/HS-005/full/max/0/default.jpg> ;
+  sdo:thumbnailUrl <https://beeld.houtenspeelgoed.example/iiif/HS-005/full/200,/0/default.jpg> ;
+  sdo:license <https://creativecommons.org/publicdomain/zero/1.0/> .
+
+agent:teunis-houtsnipper a sdo:Person ;
+  sdo:name "Teunis Houtsnipper"@nl .
+
+term:speelgoed a sdo:DefinedTerm ;
+  sdo:name "speelgoed"@nl .
+
+term:beukenhout a sdo:DefinedTerm ;
+  sdo:name "beukenhout"@nl .
+
+term:grenenhout a sdo:DefinedTerm ;
+  sdo:name "grenenhout"@nl .
+
+agent:aaltje-krullenschaaf a sdo:Person ;
+  sdo:name "Aaltje Krullenschaaf"@nl .
+
+agent:de-vrolijke-zaag a sdo:Organization ;
+  sdo:name "Poppenmakerij De Vrolijke Zaag"@nl .

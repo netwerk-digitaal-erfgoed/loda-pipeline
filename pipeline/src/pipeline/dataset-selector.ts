@@ -1,4 +1,5 @@
 import {readFile} from 'node:fs/promises';
+import {pathToFileURL} from 'node:url';
 import {Dataset, Distribution} from '@lde/dataset';
 import {Client} from '@lde/dataset-registry-client';
 import {
@@ -106,7 +107,9 @@ async function readLocalDistributions(
     return [];
   }
 
-  const store = new Store(new Parser().parse(ttl));
+  const store = new Store(
+    new Parser({baseIRI: pathToFileURL(ttlPath).href}).parse(ttl),
+  );
 
   return store
     .getQuads(null, dcat('distribution'), null, null)

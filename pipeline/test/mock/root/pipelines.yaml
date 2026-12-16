@@ -1,0 +1,14 @@
+pipelines:
+  toys:
+    dataset:
+      uri: https://collectie.houtenspeelgoed.example/id/dataset/speelgoed
+      file: pipelines/toys/dataset.ttl
+      description:
+        title: Houten speelgoed uit de negentiende eeuw
+        createdDate: 2026-12-16
+        creator:
+          uri: https://collectie.houtenspeelgoed.example/id/organization/museum
+          name: Speelgoedmuseum De Houten Tol
+        language: nl
+    overrides:
+      - pipelines/toys
