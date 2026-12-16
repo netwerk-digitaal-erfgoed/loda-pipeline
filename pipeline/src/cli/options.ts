@@ -17,12 +17,13 @@ export function overrideDirs(pipelineConfig: PipelineConfig): string[] {
   );
 }
 
-export function qleverOptions(): QleverOptions {
+export function qleverOptions(forceDownload = false): QleverOptions {
   return {
     importsDir: applicationConfig.getPath(applicationConfig.IMPORT_DIR),
     memoryGb: applicationConfig.QLEVER_MEMORY_GB,
     mode: applicationConfig.QLEVER_ENV,
     image: applicationConfig.QLEVER_IMAGE,
+    forceDownload,
   };
 }
 

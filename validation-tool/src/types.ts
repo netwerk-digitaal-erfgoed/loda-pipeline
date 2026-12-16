@@ -54,8 +54,20 @@ export interface Checkpoint {
   hint?: string;
 }
 
+/** What a run does: all of the pipeline, or only the stage group with this id. */
+export type RunScope = 'all' | Exclude<Checkpoint['id'], 'source'>;
+
+/** A run the tool can start for a pipeline. */
+export interface RunOption {
+  scope: RunScope;
+  label: string;
+  /** Why the run cannot start yet. */
+  blocked?: string;
+}
+
 export interface PipelineDetails extends Pipeline {
   checkpoints: Checkpoint[];
+  runs: RunOption[];
 }
 
 export interface RecordSample {
@@ -111,6 +123,8 @@ export interface RecordDescription {
 }
 
 export interface StageRun {
+  /** The label of the stage group the stage is part of. */
+  group?: string;
   name: string;
   state: 'running' | 'complete' | 'failed' | 'skipped';
   itemsProcessed: number;
@@ -121,6 +135,8 @@ export interface StageRun {
 }
 
 export interface ValidationRun {
+  /** The label of the stage group whose output was validated. */
+  group?: string;
   conforms: boolean;
   violations: number;
   quadsValidated: number;
@@ -130,6 +146,11 @@ export interface ValidationRun {
 /** A pipeline run started from the tool, as far as it got. */
 export interface RunStatus {
   pipeline: string;
+  scope: RunScope;
+  /** What the run does, as {@link RunOption.label}. */
+  label: string;
+  /** Whether the run downloads the source dump again. */
+  force: boolean;
   state: 'running' | 'stopping' | 'succeeded' | 'failed' | 'stopped';
   startedAt: string;
   endedAt?: string;

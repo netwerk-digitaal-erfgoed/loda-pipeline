@@ -124,7 +124,22 @@ main {
   padding: 1rem 1.25rem 0;
 }
 
+.run .force {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  align-self: center;
+}
+
+.card header .force input {
+  height: auto;
+  margin: 0;
+  padding: 0;
+}
+
 .run-log {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
   max-height: 20rem;
   overflow: auto;
   font-size: 0.8rem;

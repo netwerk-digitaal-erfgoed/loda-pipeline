@@ -50,4 +50,20 @@ describe('dataset file', () => {
     expect(readLocal.localPath).toBe(local.localPath);
     expect(readLocal.mediaType).toBe(local.mediaType);
   });
+
+  it('creates the directory it writes to', async () => {
+    const nested = path.join(dir, 'output', 'dataset.json');
+
+    await writeDatasetFile(
+      nested,
+      new Dataset({
+        iri: new URL('https://example.org/dataset'),
+        distributions: [],
+      }),
+    );
+
+    expect((await readDatasetFile(nested)).iri).toEqual(
+      new URL('https://example.org/dataset'),
+    );
+  });
 });

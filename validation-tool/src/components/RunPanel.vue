@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import {computed, onMounted, onUnmounted, ref} from 'vue';
-import type {RunStatus} from '../types.ts';
+import type {RunOption, RunScope, RunStatus} from '../types.ts';
 
-const props = defineProps<{pipeline: string}>();
+const props = defineProps<{pipeline: string; runs: RunOption[]}>();
 const emit = defineEmits<{finished: [pipeline: string]}>();
 
 const status = ref<RunStatus | null>(null);
 const error = ref<string>();
 const showLog = ref(false);
+const force = ref(false);
 let events: EventSource | undefined;
 
 const running = computed(
@@ -32,8 +33,11 @@ async function request(method: string, url: string) {
     error.value = (await response.json()).error ?? response.statusText;
 }
 
-const start = () =>
-  request('POST', `/api/run?pipeline=${encodeURIComponent(props.pipeline)}`);
+const start = (scope: RunScope) =>
+  request(
+    'POST',
+    `/api/run?${new URLSearchParams({pipeline: props.pipeline, scope, force: String(force.value)})}`,
+  );
 const stop = () => request('DELETE', '/api/run');
 
 function duration(ms?: number): string {
@@ -45,9 +49,25 @@ function duration(ms?: number): string {
   <section class="card run">
     <header>
       <h2>Run</h2>
-      <button v-if="!running" class="primary" @click="start">
-        Run {{ pipeline }}
-      </button>
+      <template v-if="!running">
+        <button
+          v-for="run in runs"
+          :key="run.scope"
+          :class="{primary: run.scope === 'all'}"
+          :disabled="run.blocked !== undefined"
+          :title="run.blocked"
+          @click="start(run.scope)"
+        >
+          {{ run.label }}
+        </button>
+        <label
+          class="force"
+          title="Download the source dump again, even when it is already downloaded"
+        >
+          <input v-model="force" type="checkbox" />
+          Download again
+        </label>
+      </template>
       <button v-else :disabled="status?.state === 'stopping'" @click="stop">
         Stop {{ status?.pipeline }}
       </button>
@@ -58,7 +78,9 @@ function duration(ms?: number): string {
             fail: ['failed', 'stopped'].includes(status.state),
           }"
         >
-          {{ status.pipeline }}: {{ status.state }}
+          {{ status.pipeline }} ({{ status.label
+          }}<template v-if="status.force">, downloaded again</template>):
+          {{ status.state }}
         </span>
         <span v-if="status.phase && running">· {{ status.phase }}</span>
         <span
@@ -76,6 +98,7 @@ function duration(ms?: number): string {
       <table v-if="status.stages.length">
         <thead>
           <tr>
+            <th>Stage group</th>
             <th>Stage</th>
             <th>State</th>
             <th class="number">Items</th>
@@ -84,7 +107,11 @@ function duration(ms?: number): string {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="stage in status.stages" :key="stage.name">
+          <tr
+            v-for="stage in status.stages"
+            :key="`${stage.group}/${stage.name}`"
+          >
+            <td>{{ stage.group }}</td>
             <td>{{ stage.name }}</td>
             <td
               :class="{
@@ -103,6 +130,7 @@ function duration(ms?: number): string {
       </table>
 
       <p v-for="(validation, index) in status.validations" :key="index">
+        <template v-if="validation.group">{{ validation.group }}: </template>
         Validated {{ validation.quadsValidated.toLocaleString() }} quads:
         <span :class="validation.conforms ? 'ok' : 'fail'">
           {{

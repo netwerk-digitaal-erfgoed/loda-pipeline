@@ -15,7 +15,8 @@ This project is intentionally a thin consumer of `@lde/pipeline`. When something
 npm run loda -- <command> [options]
 
 # Run a pipeline by its name in pipelines.yaml; dry-runs the S3 upload without --upload
-npm run loda -- run --pipeline <name> [--local] [--upload]
+# A data dump already in imports/ is used as is; --force downloads it again (also on transform)
+npm run loda -- run --pipeline <name> [--local] [--upload] [--force]
 
 # Run the tests (vitest)
 npm run pipeline:test

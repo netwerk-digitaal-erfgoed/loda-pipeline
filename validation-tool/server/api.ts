@@ -1,4 +1,4 @@
-import {readFile, stat} from 'node:fs/promises';
+import {access, readFile, stat} from 'node:fs/promises';
 import type {ServerResponse} from 'node:http';
 import {join} from 'node:path';
 import type {Plugin} from 'vite';
@@ -11,9 +11,10 @@ import type {
   RecordDetails,
   RecordVersion,
   RecordSample,
+  RunOption,
 } from '../src/types.ts';
-import {type PipelineLayout, readLayouts} from './layout.ts';
-import {PipelineRunner} from './pipeline.ts';
+import {type PipelineLayout, readLayouts, type StageGroupLayout} from './layout.ts';
+import {type CliStep, PipelineRunner, type RunPlan} from './pipeline.ts';
 import {countFile, readReport, summarizeReport} from './rdf.ts';
 import {describeRecord, ownNode, recordsOfClass, toTree, toTurtle} from './records.ts';
 import {findSourceDump} from './source.ts';
@@ -56,6 +57,91 @@ interface CheckpointFiles {
 
 function sourceReportFile(pipeline: PipelineLayout): string {
   return join(pipeline.validationOutputDir, 'source', pipeline.file);
+}
+
+function groupLabel(name: string): string {
+  return STAGE_GROUP_LABELS[name] ?? name;
+}
+
+/**
+ * The runs the tool offers: all of the pipeline, or one stage group. A stage
+ * group after the first runs on the output of the one before it, so it can
+ * only run once that is there.
+ */
+async function runOptions(pipeline: PipelineLayout): Promise<RunOption[]> {
+  const options: RunOption[] = [{scope: 'all', label: 'All stages'}];
+  let previous: StageGroupLayout | undefined;
+  for (const group of pipeline.stageGroups) {
+    const option: RunOption = {
+      scope: group.name,
+      label: `${previous ? groupLabel(previous.name) : 'Source'} → ${groupLabel(group.name)}`,
+    };
+    if (
+      previous &&
+      !((await exists(previous.data)) && (await exists(pipeline.checkedDatasetFile)))
+    ) {
+      option.blocked = `There is no ${groupLabel(previous.name)} output yet. Run ${options.at(-1)?.label} first.`;
+    }
+    options.push(option);
+    previous = group;
+  }
+  return options;
+}
+
+/**
+ * The commands of the pipeline's CLI a run takes, as the pipeline's run
+ * command takes them. The first stage group checks the dataset, which writes
+ * the dataset metadata the later stage groups read. Only the steps that import
+ * the source dump download it again when forced. A stage group that runs on its
+ * own leaves the output of the later ones stale, so that is removed.
+ */
+function runPlan(pipeline: PipelineLayout, option: RunOption, force: boolean): RunPlan {
+  const pipelineArgs = ['--pipeline', pipeline.name];
+  const forceArgs = force ? ['--force'] : [];
+  const plan = {
+    scope: option.scope,
+    label: option.label,
+    force,
+    groupLabels: Object.fromEntries(
+      pipeline.stageGroups.map(group => [group.name, groupLabel(group.name)]),
+    ),
+  };
+  if (option.scope === 'all') {
+    return {
+      ...plan,
+      steps: [{phase: 'Running the pipeline', args: ['run', ...pipelineArgs, ...forceArgs]}],
+      validateSource: true,
+      staleFiles: [],
+    };
+  }
+
+  const index = pipeline.stageGroups.findIndex(group => group.name === option.scope);
+  const group = pipeline.stageGroups[index];
+  const previous = pipeline.stageGroups[index - 1];
+  const transform: CliStep = {
+    phase: `Running ${groupLabel(group.name)}`,
+    args: [
+      'transform',
+      ...pipelineArgs,
+      '--group',
+      group.name,
+      '--inputDatasetFile',
+      pipeline.checkedDatasetFile,
+      '--outputFile',
+      group.data,
+      ...(previous ? ['--inputFile', previous.data] : forceArgs),
+    ],
+  };
+  return {
+    ...plan,
+    steps: previous
+      ? [transform]
+      : [{phase: 'Checking the dataset', args: ['check', ...pipelineArgs]}, transform],
+    validateSource: !previous,
+    staleFiles: pipeline.stageGroups
+      .slice(index + 1)
+      .flatMap(later => [later.data, later.report]),
+  };
 }
 
 /** Serves the pipelines and their validation reports, counts and records under /api. */
@@ -168,7 +254,12 @@ export function validationApi(options: ValidationApiOptions): Plugin {
         ...(!(report && counts) && {hint: files.hint}),
       });
     }
-    return {name: pipeline.name, datasetUri: pipeline.datasetUri, checkpoints};
+    return {
+      name: pipeline.name,
+      datasetUri: pipeline.datasetUri,
+      checkpoints,
+      runs: await runOptions(pipeline),
+    };
   }
 
   /** Example records, from the SCHEMA-AP-NDE data: some that reach EDM, some that do not. */
@@ -261,14 +352,18 @@ export function validationApi(options: ValidationApiOptions): Plugin {
           if (req.method === 'DELETE') return json(res, {stopped: runner.stop()});
           if (req.method !== 'POST') return json(res, {error: 'Method not allowed'}, 405);
 
-          const name = new URL(req.url ?? '/', 'http://localhost').searchParams.get('pipeline');
-          if (!(await pipelines()).some(candidate => candidate.name === name)) {
-            return json(res, {error: `No pipeline ${name}`}, 404);
-          }
+          const params = new URL(req.url ?? '/', 'http://localhost').searchParams;
+          const name = params.get('pipeline');
+          const pipeline = (await pipelines()).find(candidate => candidate.name === name);
+          if (!pipeline) return json(res, {error: `No pipeline ${name}`}, 404);
+          const scope = params.get('scope') ?? 'all';
+          const option = (await runOptions(pipeline)).find(candidate => candidate.scope === scope);
+          if (!option) return json(res, {error: `${name} has no stage group ${scope}`}, 400);
+          if (option.blocked) return json(res, {error: option.blocked}, 409);
           if (runner.running) {
             return json(res, {error: `${runner.status?.pipeline} is still running`}, 409);
           }
-          runner.start(name!);
+          runner.start(pipeline.name, runPlan(pipeline, option, params.get('force') === 'true'));
           return json(res, runner.status, 202);
         } catch (error) {
           return json(res, {error: (error as Error).message}, 500);
@@ -308,6 +403,13 @@ export function validationApi(options: ValidationApiOptions): Plugin {
       });
     },
   };
+}
+
+function exists(path: string): Promise<boolean> {
+  return access(path).then(
+    () => true,
+    () => false,
+  );
 }
 
 async function readSummary(path: string): Promise<Counts & {dataFile: string}> {

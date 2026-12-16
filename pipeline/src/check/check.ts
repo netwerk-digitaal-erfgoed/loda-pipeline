@@ -1,6 +1,8 @@
 import {
   type DatasetSelector,
   type DistributionResolver,
+  NetworkError,
+  type ProbeResultType,
   type ProvenanceStore,
   shouldReprocess,
   sourceFingerprint,
@@ -50,12 +52,14 @@ export async function check({
             sourceFingerprint(distribution, result),
           );
           if (verdict) {
-            logger.debug({
-              message: 'Probed distribution',
-              dataset: dataset.iri,
-              distribution: distribution.accessUrl,
-              verdict,
-            });
+            logger.debug(
+              {
+                dataset: dataset.iri,
+                distribution: distribution.accessUrl,
+                verdict,
+              },
+              'Probed distribution',
+            );
           }
         },
       })
@@ -67,7 +71,9 @@ export async function check({
 
   const {source} = probed;
   if (!source) {
-    throw new Error('No importable distribution passed probing');
+    throw new Error(
+      `No importable distribution passed probing: ${describeProbeResults(probed.probeResults)}`,
+    );
   }
 
   // TODO: note that the probed distribution may not always be the distribution of choice by the qlever importer
@@ -90,4 +96,22 @@ export async function check({
     sourceFingerprint: fingerprint,
     pipelineVersion,
   };
+}
+
+/** Why each distribution did not pass probing, or that it passed but is no data dump to import. */
+function describeProbeResults(results: ProbeResultType[]): string {
+  if (results.length === 0) {
+    return 'the dataset has no distributions to probe';
+  }
+  return results
+    .map(result => {
+      if (result instanceof NetworkError) {
+        return `${result.url}: ${result.message}`;
+      }
+      if (result.isSuccess()) {
+        return `${result.url}: reachable, but not a data dump in a format that can be imported`;
+      }
+      return `${result.url}: ${result.failureReason ?? `HTTP ${result.statusCode}`}`;
+    })
+    .join('; ');
 }

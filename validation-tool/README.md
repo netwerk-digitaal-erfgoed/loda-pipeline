@@ -1,7 +1,7 @@
 # Validation Tool
 
 The validation tool in this repository serves to help build and validate EDM pipelines. It provides the following utilities:
-- Start a pipeline from the UI
+- Start a pipeline from the UI: all of it, or one stage group at a time
 - Inspect validation reports from both the source -> NDE-SCHEMA-AP mapping as NDE-SCHEMA-AP -> EDM mapping.
 - Inspect individual resources as they are transformed by the pipeline.
 
@@ -16,9 +16,21 @@ npm install
 npm run validation-tool:start
 ```
 
-The validation tool uses the same `.env` in the repository root as the pipeline, except for `LOG_LEVEL` and `LOG_FORMAT`, which it always sets itself. See [`pipeline/src/config.ts`](../pipeline/src/config.ts) for the available settings.
+The validation tool uses the same `.env` in the repository root as the pipeline, except for `LOG_LEVEL` and `LOG_FORMAT`, which it always sets itself, and `PROVENANCE_DIR`, which it clears so that a run always processes the dataset. See [`pipeline/src/config.ts`](../pipeline/src/config.ts) for the available settings.
 
 ## Validation tool features
+
+### Running
+
+The run panel runs the pipeline through its CLI (`npm run loda`):
+
+- **All stages** runs `loda run`, like the Argo workflow, without uploading.
+- **Source → SCHEMA-AP-NDE** runs `loda check` and `loda transform --group nde-schema-ap`.
+- **SCHEMA-AP-NDE → EDM** runs `loda transform --group edm` on the SCHEMA-AP-NDE output of an earlier run, so you can work on the EDM mapping without running the first stage group again.
+
+Each stage group validates its output against its shapes. Runs that start from the source also validate the source dump. When a stage group that runs on its own succeeds, the output and validation reports of the stage groups after it are removed, as they no longer match.
+
+A source dump that is already downloaded is used again. Check **Download again** to download it anew.
 
 ### Validation inspector
 

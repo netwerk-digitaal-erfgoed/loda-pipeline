@@ -112,6 +112,7 @@ watch(view, updateUrl);
   <div v-if="selected" class="run-bar">
     <RunPanel
       :pipeline="selected"
+      :runs="details?.runs ?? []"
       @finished="pipeline => pipeline === selected && load()"
     />
   </div>

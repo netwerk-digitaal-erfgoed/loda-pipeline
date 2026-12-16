@@ -27,6 +27,11 @@ export const command = new Command('transform')
     '--inputDatasetFile <inputDatasetFile>',
     'dataset file written by check; defaults to the one of the pipeline with --inputFile, and to the register without',
   )
+  .option(
+    '--force',
+    'download the data dump again, even when it is already downloaded',
+    false,
+  )
   .action(async options => {
     await transform({
       pipeline: options.pipeline,
@@ -34,6 +39,7 @@ export const command = new Command('transform')
       datasetFile: options.inputDatasetFile,
       inputFile: options.inputFile,
       outputFile: options.outputFile,
+      force: options.force,
     });
   });
 
@@ -41,7 +47,8 @@ export const command = new Command('transform')
  * Run one stage group on the dataset from a dataset file the check step wrote,
  * or else from the register or the pipeline's local description. An input
  * file replaces the dataset's distributions; without a dataset file it takes
- * the metadata from the pipeline's own.
+ * the metadata from the pipeline's own. A data dump that is already downloaded
+ * is used as it is, unless `force` is set.
  */
 export async function transform({
   pipeline,
@@ -49,12 +56,14 @@ export async function transform({
   datasetFile,
   inputFile,
   outputFile,
+  force = false,
 }: {
   pipeline: string;
   stage: StageGroupName;
   datasetFile?: string;
   inputFile?: string;
   outputFile: string;
+  force?: boolean;
 }): Promise<void> {
   // Lazy load the import to avoid pulling in large modules in the CLI
   const {runTransform} = await import('../pipeline/index.js');
@@ -69,7 +78,7 @@ export async function transform({
       sourceDatasetFile === undefined
         ? {dataset: datasetOptions(pipelineConfig)}
         : {datasetFile: sourceDatasetFile, inputFile},
-    qlever: qleverOptions(),
+    qlever: qleverOptions(force),
     stages: {
       group: stage,
       baseDir: baseDir(),

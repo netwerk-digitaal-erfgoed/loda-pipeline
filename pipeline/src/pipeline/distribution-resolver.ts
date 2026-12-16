@@ -7,6 +7,8 @@ import {
   type StageOutputResolver,
 } from '@lde/pipeline';
 import {createQlever, type Importer, type Server} from '@lde/sparql-qlever';
+import {ExistingFileDownloader} from './downloader.js';
+
 export interface QleverOptions {
   /** Where data dumps are downloaded and indexed. */
   importsDir: string;
@@ -14,6 +16,8 @@ export interface QleverOptions {
   mode: 'docker' | 'native' | 'remote';
   /** The Docker image, used in `docker` mode. */
   image: string;
+  /** Download data dumps again even when they are already downloaded. */
+  forceDownload: boolean;
 }
 
 export async function createQleverResolvers({
@@ -21,6 +25,7 @@ export async function createQleverResolvers({
   memoryGb,
   mode,
   image,
+  forceDownload,
 }: QleverOptions): Promise<{
   distributionResolver: ImportResolver;
   stageOutputResolver: StageOutputResolver;
@@ -28,8 +33,10 @@ export async function createQleverResolvers({
   // Set up QLever for importing data.
   await mkdir(importsDir, {recursive: true});
 
+  const dataDir = resolve(importsDir);
   const qleverOptions = {
-    dataDir: resolve(importsDir),
+    dataDir,
+    downloader: forceDownload ? undefined : new ExistingFileDownloader(dataDir),
     serverOptions: {
       'memory-max-size': `${memoryGb}G`,
     },

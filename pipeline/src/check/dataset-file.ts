@@ -1,4 +1,5 @@
-import {readFile, writeFile} from 'node:fs/promises';
+import {mkdir, readFile, writeFile} from 'node:fs/promises';
+import {dirname} from 'node:path';
 import {Dataset, Distribution} from '@lde/dataset';
 import * as z from 'zod';
 
@@ -56,6 +57,7 @@ export async function writeDatasetFile(
     },
     distributions: dataset.distributions.map(toDistributionEntry),
   };
+  await mkdir(dirname(path), {recursive: true});
   await writeFile(path, JSON.stringify(data, null, 2));
 }
 

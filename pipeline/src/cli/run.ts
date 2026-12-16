@@ -19,6 +19,11 @@ export const command = new Command('run')
     false,
   )
   .option('--upload', 'upload and record; dry-runs the upload without', false)
+  .option(
+    '--force',
+    'download the data dump again, even when it is already downloaded',
+    false,
+  )
   .action(async options => {
     await run(options);
   });
@@ -33,10 +38,12 @@ export async function run({
   pipeline,
   upload: doUpload,
   local,
+  force,
 }: {
   pipeline: string;
   upload: boolean;
   local: boolean;
+  force: boolean;
 }): Promise<void> {
   // Workflow parameters: the shared volume and the paths on it.
   const {dir, files, paths} = (await getPipelineConfig(pipeline)).output;
@@ -59,6 +66,7 @@ export async function run({
       stage: 'nde-schema-ap',
       datasetFile: paths.dataset,
       outputFile: paths.schemaAp,
+      force,
     });
   }
 
@@ -68,6 +76,7 @@ export async function run({
     datasetFile: paths.dataset,
     inputFile: runSchemaAp ? paths.schemaAp : undefined,
     outputFile: paths.nt,
+    force,
   });
 
   await rdf2edm({
