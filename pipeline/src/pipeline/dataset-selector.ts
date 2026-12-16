@@ -44,6 +44,21 @@ export async function createDatasetSelector(
   });
 }
 
+export async function selectOne(
+  datasetSelector: DatasetSelector,
+): Promise<Dataset> {
+  const datasets = await datasetSelector.select();
+  if (datasets.total !== 1) {
+    throw new Error(
+      `Could not resolve uri to exactly one dataset, found ${datasets.total}.`,
+    );
+  }
+  for await (const dataset of datasets) {
+    return dataset;
+  }
+  throw new Error(`Reached unreachable statement`);
+}
+
 const localFilesAllowed = (): boolean =>
   applicationConfig.ALLOW_LOCAL_DISTRIBUTIONS;
 

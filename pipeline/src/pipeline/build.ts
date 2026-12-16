@@ -2,7 +2,7 @@ import {type ImportResolver, Pipeline} from '@lde/pipeline';
 import {applicationConfig, type PipelineConfig} from '../config.js';
 import {createDatasetSelector} from './dataset-selector.js';
 import {createQleverResolvers} from './distribution-resolver.js';
-import {createProvenance} from './provenance.js';
+import {createProvenance} from '../check/provenance.js';
 import {createStages} from './stage.js';
 import {createRdf2EdmTaskRunner, Rdf2EdmWriter} from './rdf2edm-writer.js';
 import {LoggerReporter} from '@lde/pipeline-logger-reporter';
@@ -40,7 +40,7 @@ export async function build(pipelineConfig: PipelineConfig): Promise<{
       maxConcurrency: applicationConfig.STAGE_MAX_CONCURRENCY,
     },
     pipelineConfig.overrides?.map(dir => applicationConfig.getPath(dir)),
-    pipelineConfig.maxResults
+    pipelineConfig.maxResults,
   );
 
   const writers = new Rdf2EdmWriter(

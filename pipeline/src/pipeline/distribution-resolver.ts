@@ -44,7 +44,7 @@ export async function createQleverResolvers(
     distributionResolver: new ImportResolver(new SparqlDistributionResolver(), {
       importer: qlever.importer,
       server: qlever.server,
-      strategy: 'import',
+      sources: ['dump'],
     }),
     stageOutputResolver: new QleverStageOutputResolver(
       qlever.importer,

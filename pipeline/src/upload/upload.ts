@@ -3,7 +3,6 @@ import {S3Client} from '@aws-sdk/client-s3';
 import {Upload} from '@aws-sdk/lib-storage';
 import type {Logger} from 'pino';
 import {applicationConfig, type PipelineConfig} from '../config.js';
-import {readManifest} from '../description/manifest.js';
 import {
   type DistributionFile,
   getDistributionFileName,
@@ -26,11 +25,10 @@ export async function upload(
   {dryRun, logger}: UploadOptions,
 ): Promise<void> {
   const {output} = pipelineConfig;
-  const manifest = await readManifest(output.paths.manifest);
 
   const objects = uploads.map(({file, contentType}) => ({
     path: output.paths[file],
-    key: getDistributionFileName(manifest.pipeline, file),
+    key: getDistributionFileName(pipelineConfig.name, file),
     contentType,
   }));
 
