@@ -1,7 +1,6 @@
 import {Command} from '@commander-js/extra-typings';
 import {applicationConfig} from '../config.js';
 import logger from '../logger.js';
-import {upload as uploadFiles} from '../upload/upload.js';
 
 export const command = new Command('upload')
   .description('Upload the distributions and description to S3')
@@ -34,6 +33,9 @@ export async function upload({
   descriptionFile: string;
   upload: boolean;
 }): Promise<void> {
+  // Lazy load the import to avoid pulling in large modules in the CLI
+  const {upload: uploadFiles} = await import('../upload/upload.js');
+
   await uploadFiles({
     pipelineName: pipeline,
     paths: {

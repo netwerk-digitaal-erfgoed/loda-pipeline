@@ -1,6 +1,5 @@
 import {Command, Option} from '@commander-js/extra-typings';
 import {applicationConfig, getPipelineConfig} from '../config.js';
-import {rdf2edm as convertToEdmXml} from '../rdf2edm/transform.js';
 
 export const command = new Command('rdf2edm')
   .description(
@@ -50,5 +49,8 @@ export async function rdf2edm(options: {
   inputFile: string;
   outputFile: string;
 }): Promise<void> {
+  // Lazy load the import to avoid pulling in large modules in the CLI
+  const {rdf2edm: convertToEdmXml} = await import('../rdf2edm/transform.js');
+
   await convertToEdmXml({image: applicationConfig.RDF2EDM_IMAGE, ...options});
 }

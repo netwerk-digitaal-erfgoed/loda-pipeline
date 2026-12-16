@@ -22,6 +22,10 @@ const program = new Command('loda')
   .addCommand(validate)
   .addCommand(upload);
 
+if (process.argv.length <= 2) {
+  program.help();
+}
+
 try {
   await program.parseAsync();
 } catch (error) {

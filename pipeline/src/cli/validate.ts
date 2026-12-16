@@ -1,6 +1,5 @@
 import {Command} from '@commander-js/extra-typings';
 import logger from '../logger.js';
-import {validateFile} from '../pipeline/validator.js';
 
 export const command = new Command('validate')
   .description(
@@ -29,6 +28,9 @@ export async function validate({
   shapesFile: string;
   outputFile: string;
 }): Promise<boolean> {
+  // Lazy load the import to avoid pulling in large modules in the CLI
+  const {validateFile} = await import('../pipeline/validator.js');
+
   const report = await validateFile({
     inputFile,
     shapesFile,

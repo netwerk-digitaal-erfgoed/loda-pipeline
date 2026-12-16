@@ -1,6 +1,5 @@
 import {Command, Option} from '@commander-js/extra-typings';
 import {applicationConfig, getPipelineConfig} from '../config.js';
-import {runTransform} from '../pipeline/index.js';
 import {STAGE_GROUPS, type StageGroupName} from '../pipeline/scan-stages.js';
 import {
   baseDir,
@@ -57,6 +56,9 @@ export async function transform({
   inputFile?: string;
   outputFile: string;
 }): Promise<void> {
+  // Lazy load the import to avoid pulling in large modules in the CLI
+  const {runTransform} = await import('../pipeline/index.js');
+
   const pipelineConfig = await getPipelineConfig(pipeline);
   const sourceDatasetFile =
     datasetFile ??

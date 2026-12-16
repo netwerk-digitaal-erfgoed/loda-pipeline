@@ -1,6 +1,5 @@
 import {Command} from '@commander-js/extra-typings';
 import {applicationConfig, getPipelineConfig} from '../config.js';
-import {describe as describeDataset} from '../description/index.js';
 import {getDistributionUrl} from '../distribution.js';
 import {baseDir, overrideDirs} from './options.js';
 
@@ -40,6 +39,9 @@ export async function describe({
   edmXmlZipFile: string;
   descriptionFile: string;
 }): Promise<void> {
+  // Lazy load the import to avoid pulling in large modules in the CLI
+  const {describe: describeDataset} = await import('../description/index.js');
+
   const pipelineConfig = await getPipelineConfig(pipeline);
   const url = (file: 'ntGz' | 'edmXmlZip') =>
     getDistributionUrl(applicationConfig.DISTRIBUTION_BASE, pipeline, file);

@@ -1,5 +1,4 @@
 import {Command} from '@commander-js/extra-typings';
-import {runCheck} from '../check/index.js';
 import {applicationConfig, getPipelineConfig} from '../config.js';
 import {
   baseDir,
@@ -42,6 +41,9 @@ export async function check({
   datasetFile: string;
   local?: boolean;
 }): Promise<CheckOutput> {
+  // Lazy load the import to avoid pulling in large modules in the CLI
+  const {runCheck} = await import('../check/index.js');
+
   const pipelineConfig = await getPipelineConfig(pipeline);
   const result = await runCheck({
     pipelineName: pipeline,

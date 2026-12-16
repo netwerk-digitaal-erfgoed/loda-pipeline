@@ -1,5 +1,4 @@
 import {Command} from '@commander-js/extra-typings';
-import {recordProcessed} from '../check/provenance.js';
 import {getPipelineConfig} from '../config.js';
 import {provenanceDir} from './options.js';
 
@@ -35,6 +34,9 @@ export async function record({
   sourceFingerprint: string;
   pipelineVersion: string;
 }): Promise<void> {
+  // Lazy load the import to avoid pulling in large modules in the CLI
+  const {recordProcessed} = await import('../check/provenance.js');
+
   const pipelineConfig = await getPipelineConfig(pipeline);
   await recordProcessed({
     provenanceDir: provenanceDir(),
