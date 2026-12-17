@@ -39,10 +39,23 @@ export async function recordProcessed({
   sourceFingerprint,
   pipelineVersion,
 }: RecordOptions): Promise<void> {
-  await createProvenance(provenanceDir, pipelineName)?.set(datasetIri, {
+  const provenance = createProvenance(provenanceDir, pipelineName);
+  if (!provenance) {
+    return;
+  }
+  await provenance.set(datasetIri, {
     sourceFingerprint,
     pipelineVersion,
     generatedAt: new Date().toISOString(),
     status: 'success',
   });
+  logger.info(
+    {
+      pipeline: pipelineName,
+      dataset: datasetIri.toString(),
+      sourceFingerprint,
+      pipelineVersion,
+    },
+    'Recorded provenance',
+  );
 }

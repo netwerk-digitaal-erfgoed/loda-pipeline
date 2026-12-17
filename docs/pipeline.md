@@ -91,7 +91,7 @@ With `--pipeline`, `rdf2edm` and `describe` work on the output of an earlier run
 
 ```sh
 npm run loda -- check --outputFile output/check.json
-# output/check.json: [{"pipeline":"amateurfilm","status":"ready","groups":"[\"edm\"]","sourceFingerprint":"…","pipelineVersion":"…"}, …]
+# output/check.json: [{"pipeline":"amateurfilm","datasetFile":"output/….dataset.json","error":"","status":"ready","groups":"[\"edm\"]","sourceFingerprint":"…","pipelineVersion":"…"}, …]
 
 npm run loda -- check --pipeline amateurfilm
 

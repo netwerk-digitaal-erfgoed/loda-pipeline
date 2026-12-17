@@ -43,10 +43,15 @@ export const command = new Command('check')
     }
   });
 
-/** The check output of one pipeline, as the check command writes it. */
-export type CheckResult = {pipeline: string; error?: string} & (
-  CheckOutput | (Omit<CheckOutput, 'status'> & {status: 'failed'})
-);
+/**
+ * The check output of one pipeline, as the check command writes it.
+ */
+export type CheckResult = {
+  pipeline: string;
+  datasetFile: string;
+  /** Empty unless the check failed. */
+  error: string;
+} & (CheckOutput | (Omit<CheckOutput, 'status'> & {status: 'failed'}));
 
 function summarize(results: CheckResult[], outputFile?: string): string {
   const byStatus = (['ready', 'skipped', 'failed'] as const)
@@ -67,11 +72,17 @@ async function checkOrFail(
   datasetFile: string,
 ): Promise<CheckResult> {
   try {
-    return {pipeline, ...(await check({pipeline, datasetFile}))};
+    return {
+      pipeline,
+      datasetFile,
+      error: '',
+      ...(await check({pipeline, datasetFile})),
+    };
   } catch (error) {
     logger.warn({err: error, pipeline}, 'Check failed');
     return {
       pipeline,
+      datasetFile,
       status: 'failed',
       error: describeError(error),
       groups: '[]',
