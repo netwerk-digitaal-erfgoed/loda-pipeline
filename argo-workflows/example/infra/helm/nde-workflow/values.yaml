@@ -1,0 +1,47 @@
+# Service account the workflows run as, with the permissions Argo's executor
+# needs: reporting task results and garbage-collecting artifacts. Named after
+# the release. Its imagePullSecrets apply to every workflow pod, such as ghcr
+# for ghcr.io images.
+serviceAccount:
+  automountToken: true
+  imagePullSecrets: []
+
+# ConfigMaps, named <fullname>-<name>. Set the label
+# workflows.argoproj.io/configmap-type: Parameter for a ConfigMap that templates
+# read through configMapKeyRef.
+configMaps: []
+  # - name: config
+  #   labels: {}
+  #   data:
+  #     key: value
+
+# PersistentVolumeClaims that outlive a workflow, named <fullname>-<name>.
+pvcs: []
+  # - name: data            # Required
+  #   size: 1Gi             # Required
+  #   accessMode: ReadWriteOnce  # Optional, defaults to ReadWriteOnce
+  #   storageClass: hdd      # Optional, defaults to hdd
+
+# CronWorkflows, named <fullname>-<name>, each running a WorkflowTemplate.
+cronWorkflows: []
+  # - name: weekly                 # Required
+  #   schedules: ["0 4 * * 0"]     # Required
+  #   timezone: Europe/Amsterdam   # Optional
+  #   concurrencyPolicy: Forbid    # Optional: Allow (default) | Forbid | Replace
+  #   suspend: true                # Optional: schedule no new workflows
+  #   workflowTemplate: my-template  # Optional, defaults to the release name
+  #   parameters:                  # Optional: the template's arguments
+  #     - name: image
+  #       value: ghcr.io/org/image:20261022120000-abc1234 # {"$imagepolicy": "nde:my-workflow"}
+
+# Images that Flux image automation follows. Each gets an ImageRepository and an
+# ImagePolicy, named <fullname> for the name app and <fullname>-<name> otherwise,
+# for the # {"$imagepolicy": …} markers in cronWorkflows[].parameters.
+images: []
+  # - name: app                    # Required
+  #   repository: ghcr.io/org/image  # Required
+  #   interval: 1m                 # Optional: 1m for NDE images, 24h for others
+  #   secretRef: ghcr              # Optional, defaults to ghcr for ghcr.io images
+  #   policy:
+  #     type: numerical            # or semver
+  #     range: ""                  # For semver, e.g. '~1.0'

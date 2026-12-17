@@ -4,6 +4,8 @@ This folder contains experiment material to try out the LODA pipeline using [Arg
 
 Note that the term Argo in this context does never refer to Argo CD but only to Argo Workflows specifically.
 
+`example/` shows how these resources could be split between this repository (`loda/`) and the infrastructure repository (`infra/`, a Helm chart and a HelmRelease). It is not used by the setup below.
+
 ## Setup
 
 In order to run the Argo Workflows experiment locally you'll need to install a couple of tools first:

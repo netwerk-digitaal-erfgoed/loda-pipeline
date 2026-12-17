@@ -1,0 +1,48 @@
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: loda-pipeline
+spec:
+  serviceAccountName: nde
+  interval: 30m
+  chart:
+    spec:
+      chart: helm/nde-workflow
+      reconcileStrategy: Revision
+      sourceRef:
+        kind: GitRepository
+        name: nde
+  values:
+    serviceAccount:
+      imagePullSecrets: [ghcr]
+    configMaps:
+      - name: config
+        labels:
+          workflows.argoproj.io/configmap-type: Parameter
+        data:
+          qlever-memory-gb: '8'
+          rdf2edm-memory-limit: 12Gi
+      - name: env
+        data:
+          LOG_FORMAT: plain
+          PROVENANCE_DIR: provenance
+    pvcs:
+      - name: provenance
+        size: 1Gi
+    cronWorkflows:
+      - name: weekly
+        schedules: ['0 4 * * 0']
+        timezone: Europe/Amsterdam
+        concurrencyPolicy: Forbid
+        parameters:
+          - name: upload
+            value: 'true'
+          - name: image
+            value: ghcr.io/netwerk-digitaal-erfgoed/loda-pipeline:20261217000000-0000000 # {"$imagepolicy": "nde:loda-pipeline"}
+          - name: rdf2edm-image
+            value: ghcr.io/netwerk-digitaal-erfgoed/loda-rdf2edm:20261217000000-0000000 # {"$imagepolicy": "nde:loda-pipeline-rdf2edm"}
+    images:
+      - name: app
+        repository: ghcr.io/netwerk-digitaal-erfgoed/loda-pipeline
+      - name: rdf2edm
+        repository: ghcr.io/netwerk-digitaal-erfgoed/loda-rdf2edm

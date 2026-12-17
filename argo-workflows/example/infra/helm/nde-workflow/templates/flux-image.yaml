@@ -1,0 +1,43 @@
+{{- range .Values.images }}
+{{- $fluxName := include "nde-workflow.fluxName" (list $ (required "images[].name is required" .name)) }}
+{{- $repository := required "images[].repository is required" .repository }}
+{{- $policyType := ((.policy).type) | default "numerical" }}
+---
+apiVersion: {{ include "nde-workflow.imageApiVersion" $ }}
+kind: ImageRepository
+metadata:
+  name: {{ $fluxName }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "nde-workflow.labels" $ | nindent 4 }}
+spec:
+  image: {{ $repository }}
+  interval: {{ .interval | default ((hasPrefix "ghcr.io/netwerk-digitaal-erfgoed" $repository) | ternary "1m" "24h") }}
+  {{- if or .secretRef (hasPrefix "ghcr.io" $repository) }}
+  secretRef:
+    name: {{ .secretRef | default "ghcr" }}
+  {{- end }}
+---
+apiVersion: {{ include "nde-workflow.imageApiVersion" $ }}
+kind: ImagePolicy
+metadata:
+  name: {{ $fluxName }}
+  namespace: {{ $.Release.Namespace }}
+  labels:
+    {{- include "nde-workflow.labels" $ | nindent 4 }}
+spec:
+  imageRepositoryRef:
+    name: {{ $fluxName }}
+  {{- if eq $policyType "numerical" }}
+  filterTags:
+    pattern: {{ ((.policy).pattern) | default "^(?P<timestamp>[0-9]{14}).*" | squote }}
+    extract: {{ ((.policy).extract) | default "$timestamp" | squote }}
+  policy:
+    numerical:
+      order: {{ ((.policy).order) | default "asc" }}
+  {{- else if eq $policyType "semver" }}
+  policy:
+    semver:
+      range: {{ required "images[].policy.range is required for semver" ((.policy).range) | squote }}
+  {{- end }}
+{{- end }}
