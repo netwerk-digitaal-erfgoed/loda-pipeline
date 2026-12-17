@@ -31,6 +31,40 @@ bash load-images.sh
 kubectl apply -n nde -f argo-workflows/config.yaml -f argo-workflows/rbac.yaml -f argo-workflows/loda-pipeline.yaml
 ```
 
+The environment of the pipeline steps is set in the `loda-pipeline-env` ConfigMap in `config.yaml`.
+
+## Uploading to the S3 mock
+
+`config.yaml` points `S3_ENDPOINT` at `http://s3mock:9090`, the S3 mock in `s3mock.yaml`. Its files are lost when its pod restarts.
+
+```sh
+kubectl apply -n nde -f argo-workflows/s3mock.yaml
+```
+
+Then submit with `upload=true`:
+
+```sh
+argo submit -n nde --from workflowtemplate/loda-pipeline -p pipeline=amateurfilm -p upload=true
+```
+
+`record` writes the provenance to the `loda-provenance` volume, which outlives the workflows, so the next `check` skips the pipeline while its source and the pipeline are unchanged. Delete the claim to start over:
+
+```sh
+kubectl delete pvc -n nde loda-provenance && kubectl apply -n nde -f argo-workflows/config.yaml
+```
+
+## The workflow
+
+`loda-pipeline.yaml` runs each step as its own pod, sharing one volume per workflow:
+
+1. `check` checks the pipelines (all, or the one in the `pipeline` parameter) and writes their results as output parameter.
+2. Per pipeline, depending on its check status:
+   - `failed`: `check-failed` shows the error and fails, without stopping the other pipelines.
+   - `skipped`: nothing runs.
+   - `ready`: `transform` (`nde-schema-ap` when the pipeline has it, then `edm`, each with a QLever sidecar), `rdf2edm` (the rdf2edm image itself), `describe`, `upload` (a dry run unless the `upload` parameter is `true`) and `record` (only with `upload`).
+
+Each pipeline writes to `output/<pipeline>/` and imports into `imports/<pipeline>/` on the volume.
+
 ## Access the orchestrator UI
 
 In order to access the orchestrator UI you'll need to port-forward to the Argo server:

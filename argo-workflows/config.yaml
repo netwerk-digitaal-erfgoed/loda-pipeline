@@ -7,3 +7,24 @@ metadata:
 data:
   qlever-memory-gb: '8'
   rdf2edm-memory-limit: 12Gi
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loda-pipeline-env
+data:
+  LOG_FORMAT: plain
+  PROVENANCE_DIR: provenance
+  S3_ENDPOINT: http://s3mock:9090
+  S3_ACCESS_KEY_ID: any
+  S3_SECRET_ACCESS_KEY: any
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: loda-provenance
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 1Gi

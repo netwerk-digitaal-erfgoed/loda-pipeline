@@ -10,12 +10,14 @@ images=(
   loda-rdf2edm:local
   adfreiburg/qlever:commit-a14e0a0
   ghcr.io/ldelements/task-runner-http:0.1.0
+  adobe/s3mock:5.2.3
 )
 
 docker build -f pipeline/Dockerfile -t loda-pipeline:local .
 docker build -t loda-rdf2edm:local europeana-tools
 docker pull --platform "$platform" adfreiburg/qlever:commit-a14e0a0
 docker pull --platform "$platform" ghcr.io/ldelements/task-runner-http:0.1.0
+docker pull --platform "$platform" adobe/s3mock:5.2.3
 
 for node in $(kind get nodes --name "$cluster"); do
   echo "Loading images into $node"

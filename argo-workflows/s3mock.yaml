@@ -1,0 +1,35 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: s3mock
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: s3mock
+  template:
+    metadata:
+      labels:
+        app: s3mock
+    spec:
+      containers:
+        - name: s3mock
+          image: adobe/s3mock:5.2.3
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: COM_ADOBE_TESTING_S3MOCK_STORE_INITIAL_BUCKETS, value: europeana}
+          ports:
+            - {name: http, containerPort: 9090}
+          readinessProbe:
+            tcpSocket:
+              port: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: s3mock
+spec:
+  selector:
+    app: s3mock
+  ports:
+    - {name: http, port: 9090, targetPort: http}
