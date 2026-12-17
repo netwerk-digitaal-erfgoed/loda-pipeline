@@ -23,7 +23,7 @@ The output of each stage group is validated against the SHACL shapes in `pipelin
 
 A report lists the violations and warnings per shape. Open one to see the resources that violate it, and select a resource to inspect it.
 
-The reports do not show everything: a resource that is missing or has fewer properties than it should violates no shape. For additional insight you could look at the counts in  in the **run summary** which shows the classes and properties in each version of the dataset. Also, in the **record inspector** you can see how a record changes as it moves through the pipeline, including records that do not reach EDM.
+The reports do not show everything: a resource that is missing or has fewer properties than it should violates no shape. For additional insight you could look at the counts in the **run summary** which shows the classes and properties in each version of the dataset. Also, in the **record inspector** you can see how a record changes as it moves through the pipeline, including records that do not reach EDM.
 
 ## How it calls the pipeline
 
