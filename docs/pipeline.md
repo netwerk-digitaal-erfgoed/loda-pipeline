@@ -87,7 +87,12 @@ The other commands are the steps of `run`, in order:
 
 With `--pipeline`, `rdf2edm` and `describe` work on the output of an earlier run in `output/`:
 
+`check` checks all pipelines in `pipelines.yaml`, or only the one given with `--pipeline`. With `--outputFile` it writes a JSON array with one result per pipeline to that file. Run with `LOG_LEVEL=debug` to print the full results.
+
 ```sh
+npm run loda -- check --outputFile output/check.json
+# output/check.json: [{"pipeline":"amateurfilm","status":"ready","groups":"[\"edm\"]","sourceFingerprint":"…","pipelineVersion":"…"}, …]
+
 npm run loda -- check --pipeline amateurfilm
 
 # requires the EDM (N-Triples) output of the pipeline
