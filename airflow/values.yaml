@@ -1,0 +1,18 @@
+airflowVersion: 3.4.1
+
+images:
+  airflow:
+    repository: loda-airflow
+    tag: local
+    pullPolicy: Never
+
+executor: LocalExecutor
+
+redis:
+  enabled: false
+
+statsd:
+  enabled: false
+
+triggerer:
+  enabled: false

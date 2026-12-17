@@ -1,0 +1,8 @@
+{
+  "include": ["airflow/dags"],
+  "venvPath": "airflow",
+  "venv": ".venv",
+  "extraPaths": ["airflow/dags"],
+  "typeCheckingMode": "standard",
+  "reportUnusedExpression": false
+}

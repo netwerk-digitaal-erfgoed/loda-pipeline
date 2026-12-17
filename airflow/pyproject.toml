@@ -1,0 +1,19 @@
+[project]
+name = "loda-airflow"
+version = "0.0.0"
+requires-python = "==3.12.*"
+dependencies = ["apache-airflow[cncf-kubernetes]==3.4.1"]
+
+[dependency-groups]
+dev = ["pyright[nodejs]", "ruff"]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 110
+src = ["dags"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "AIR"]
+ignore = ["E501"]
