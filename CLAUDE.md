@@ -38,6 +38,10 @@ The CLI entry point (`pipeline/src/index.ts`) converts dataset URIs to directory
 2. **Distribution resolution**: `ImportResolver` wraps `SparqlDistributionResolver` with `strategy: 'import'` to always import data dumps into a Docker-based QLever instance.
 3. **Stages** (`pipeline/src/scan-stages.ts`): auto-discovered from `.rq` files in the pipeline directory. Naming convention: `selector.rq` / `selector-N.rq` for SELECT queries, `executor.rq` / `executor-N.rq` for CONSTRUCT queries. A selector like `selector-1-2-3.rq` is shared across executors 1, 2, and 3.
 
+## Documentation
+
+`README.md` gives the overview and a quickstart; `docs/` holds the implementation guide (`docs/guide.md`, the starting point: how a run works and how to write a pipeline), the pipeline reference (`docs/pipeline.md`: how each part of a run behaves, its configuration and the CLI) and the validation tool (`docs/validation-tool.md`). Keep them up to date when changing commands, options, settings, pipeline behaviour or the repository layout. Keep them short, with examples.
+
 ## Conventions
 
 - ESM with `.js` extensions in all imports; `node:` prefix for built-in modules
