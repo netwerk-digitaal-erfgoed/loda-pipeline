@@ -34,9 +34,9 @@ spec:
         value: 'false'
         enum: ['false', 'true']
       - name: image
-        value: loda-pipeline:local
+        value: loda-pipeline:local # add flux marker here
       - name: rdf2edm-image
-        value: loda-rdf2edm:local
+        value: loda-rdf2edm:local # add flux marker here
 
   volumeClaimTemplates:
     - metadata:

@@ -25,12 +25,13 @@ curl -fLO https://github.com/argoproj/argo-workflows/releases/download/v4.1.7/qu
 
 # Install Argo Workflows in the nde namespace instead of argo
 sed -i 's/namespace: argo$/namespace: nde/' quick-start-minimal.yaml
+kubectl apply -n nde -f quick-start-minimal.yaml
 
 # Load the relevant docker images into the local cluster
 bash load-images.sh
 
 # Finally apply the workflow resources to the cluster
-kubectl apply -n nde -f argo-workflows/config.yaml -f argo-workflows/rbac.yaml -f argo-workflows/loda-pipeline.yaml
+kubectl apply -n nde -f config.yaml -f rbac.yaml -f loda-pipeline.yaml
 ```
 
 The environment of the pipeline steps is set in the `loda-pipeline-env` ConfigMap in `config.yaml`.
