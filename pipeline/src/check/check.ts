@@ -12,15 +12,13 @@ import {probeResultToVerdict} from '@lde/distribution-health';
 import logger from '../logger.js';
 import {selectOne} from '../pipeline/dataset-selector.js';
 
-export type CheckResult =
-  | {dataset: Dataset; status: 'skipped'}
-  | {
-      dataset: Dataset;
-      status: 'ready';
-      distribution: Distribution;
-      sourceFingerprint: string | null;
-      pipelineVersion: string;
-    };
+export interface CheckResult {
+  dataset: Dataset;
+  status: 'ready' | 'skipped';
+  distribution: Distribution;
+  sourceFingerprint: string | null;
+  pipelineVersion: string;
+}
 
 export interface CheckOptions {
   datasetSelector: DatasetSelector;
@@ -84,16 +82,17 @@ export async function check({
     source.distribution,
     source.probeResult,
   );
+  let status: CheckResult['status'] = 'ready';
   if (
     provenanceStore &&
     !shouldReprocess({sourceFingerprint: fingerprint, pipelineVersion}, stored)
   ) {
-    return {dataset, status: 'skipped'};
+    status = 'skipped';
   }
 
   return {
     dataset,
-    status: 'ready',
+    status,
     distribution: source.distribution,
     sourceFingerprint: fingerprint,
     pipelineVersion,

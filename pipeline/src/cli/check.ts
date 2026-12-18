@@ -14,6 +14,7 @@ import {
   provenanceDir,
   qleverOptions,
 } from './options.js';
+import {Distribution} from '@lde/dataset';
 
 export const command = new Command('check')
   .description(
@@ -97,6 +98,7 @@ export interface CheckOutput {
   /** JSON array of the stage groups the pipeline defines mappings for. */
   groups: string;
   /** Empty when the source has no fingerprint. */
+  distribution?: Distribution;
   sourceFingerprint: string;
   pipelineVersion: string;
 }
@@ -134,19 +136,10 @@ export async function check({
     overrideDirs: overrideDirs(pipelineConfig),
     datasetFile,
   });
-  if (result.status === 'skipped') {
-    return {
-      status: 'skipped',
-      groups: '[]',
-      sourceFingerprint: '',
-      pipelineVersion: '',
-    };
-  }
   return {
-    status: 'ready',
-    groups: JSON.stringify(result.groups),
+    ...result,
     sourceFingerprint: result.sourceFingerprint ?? '',
-    pipelineVersion: result.pipelineVersion,
+    groups: JSON.stringify(result.groups),
   };
 }
 

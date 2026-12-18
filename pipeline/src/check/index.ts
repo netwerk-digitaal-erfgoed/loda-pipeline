@@ -1,3 +1,4 @@
+import {Distribution} from '@lde/dataset';
 import {
   createDatasetSelector,
   type DatasetSelectorOptions,
@@ -32,15 +33,14 @@ export interface RunCheckOptions {
   datasetFile: string;
 }
 
-export type RunCheckResult =
-  | {status: 'skipped'}
-  | {
-      status: 'ready';
-      /** The stage groups the pipeline defines mappings for. */
-      groups: StageGroupName[];
-      sourceFingerprint: string | null;
-      pipelineVersion: string;
-    };
+export interface RunCheckResult {
+  status: 'ready' | 'skipped';
+  /** The stage groups the pipeline defines mappings for. */
+  groups: StageGroupName[];
+  distribution: Distribution;
+  sourceFingerprint: string | null;
+  pipelineVersion: string;
+}
 
 /**
  * Check whether the dataset needs processing. When it does, write its metadata
@@ -72,14 +72,12 @@ export async function runCheck({
     provenanceStore: createProvenance(provenanceDir, pipelineName),
     pipelineVersion,
   });
-  if (checked.status === 'skipped') {
-    return {status: 'skipped'};
-  }
 
   await writeDatasetFile(datasetFile, checked.dataset);
   return {
-    status: 'ready',
+    status: checked.status,
     groups,
+    distribution: checked.distribution,
     sourceFingerprint: checked.sourceFingerprint,
     pipelineVersion: checked.pipelineVersion,
   };
