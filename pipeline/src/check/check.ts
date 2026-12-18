@@ -42,7 +42,9 @@ export async function check({
   provenanceStore,
   pipelineVersion,
 }: CheckOptions): Promise<CheckResult> {
-  const dataset = await selectOne(datasetSelector);
+  const dataset = await selectOne(datasetSelector).catch(error => {
+    throw new Error('Selecting the dataset failed', {cause: error});
+  });
   const [probed, stored] = await Promise.all([
     distributionResolver
       .probe(dataset, {

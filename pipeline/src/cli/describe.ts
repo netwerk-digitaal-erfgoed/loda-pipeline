@@ -8,15 +8,23 @@ export const command = new Command('describe')
     'Generate the dataset description; needs the output of check, transform and rdf2edm',
   )
   .requiredOption('--pipeline <name>', 'name of the pipeline in pipelines.yaml')
-  .action(async ({pipeline}) => {
+  .option(
+    '--datasetFile <path>',
+    'dataset file written by check; paths default to the pipeline output',
+  )
+  .option('--ntFile <path>', 'EDM N-Triples')
+  .option('--ntGzFile <path>', 'gzipped EDM N-Triples to write')
+  .option('--edmXmlZipFile <path>', 'zipped EDM XML')
+  .option('--descriptionFile <path>', 'dataset description to write')
+  .action(async ({pipeline, ...files}) => {
     const {paths} = (await getPipelineConfig(pipeline)).output;
     await describe({
       pipeline,
-      datasetFile: paths.dataset,
-      ntFile: paths.nt,
-      ntGzFile: paths.ntGz,
-      edmXmlZipFile: paths.edmXmlZip,
-      descriptionFile: paths.description,
+      datasetFile: files.datasetFile ?? paths.dataset,
+      ntFile: files.ntFile ?? paths.nt,
+      ntGzFile: files.ntGzFile ?? paths.ntGz,
+      edmXmlZipFile: files.edmXmlZipFile ?? paths.edmXmlZip,
+      descriptionFile: files.descriptionFile ?? paths.description,
     });
   });
 
