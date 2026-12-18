@@ -15,6 +15,9 @@ spec:
     secondsAfterSuccess: 604800
     secondsAfterFailure: 2592000
 
+  podGC:
+    strategy: OnPodSuccess
+
   artifactGC:
     strategy: OnWorkflowDeletion
     serviceAccountName: loda-pipeline
