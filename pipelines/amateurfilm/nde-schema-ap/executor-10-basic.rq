@@ -1,0 +1,148 @@
+PREFIX sdo:     <https://schema.org/>
+PREFIX skos:    <http://www.w3.org/2004/02/skos/core#>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+CONSTRUCT {
+    $this a sdo:CreativeWork ;
+        sdo:name ?name ;
+        sdo:abstract ?abstract ;
+        sdo:associatedMedia ?associatedMediaUri ;
+        sdo:creator ?creatorUri ;
+        sdo:dateCreated ?datePublished ;
+        sdo:identifier ?identifierUri ;
+
+        # fixed value of source data - required by SCHEMA-AP
+        sdo:isPartOf <http://data.beeldengeluid.nl/id/dataset/0029> ;
+        
+        sdo:locationCreated ?locationCreatedUri ;
+        ?definedTermProperty ?definedTermUri ; 
+        ?otherProperty ?otherObjectUri ;
+        ?otherProperty ?otherObjectBN ;
+        ?otherProperty ?otherObjectLiteral . 
+
+    ?definedTermUri a sdo:DefinedTerm;
+            sdo:name ?definedTermName ;
+            sdo:sameAs ?definedTerm .
+    
+    ?associatedMediaUri a sdo:MediaObject,?mediaType;
+        sdo:contentUrl ?url;
+        sdo:thumbnailUrl ?url ; # thumbnail is not provided but required for SCHEMA-AP
+        sdo:encodingFormat ?encodingFormat ;
+        sdo:license ?license ;
+        sdo:copyrightNotice ?conditionsOfAccess ;
+        sdo:duration ?duration .
+
+    ?creatorUri a sdo:Person ;
+        sdo:name ?creatorName ;
+        sdo:sameAs ?creator .
+
+    ?identifierUri a sdo:PropertyValue ;
+        sdo:propertyID ?propertyID ;
+        sdo:url ?identifier .
+
+    ?locationCreatedUri a sdo:Place ;
+        sdo:name ?locationCreatedName .
+
+    ?otherObjectBN ?p_propOther ?o_objOther .
+}
+
+WHERE {
+    # these are required properties for SCHEMA-AP
+    $this sdo:name ?_name ;
+        # assume all dates are valid xsd:date type
+        # this date is intepreted as sdo:dateCreated
+        sdo:datePublished ?datePublished .
+    BIND(IF(LANG(?_name) != "", ?_name, STRLANG(STR(?_name), "nl")) AS ?name)
+
+    {
+        # map sdo:about 
+        # assumption is that sdo:about always refers to a URI
+        $this ?definedTermProperty ?definedTerm .
+        VALUES ?definedTermProperty { sdo:about sdo:genre }
+        ?definedTerm skos:prefLabel ?_definedTermName
+        BIND(IF(LANG(?_definedTermName) != "", ?_definedTermName, STRLANG(STR(?_definedTermName), "nl")) AS ?definedTermName)
+        BIND(BNODE() as ?definedTermUri)
+    }
+    UNION
+    {
+        # build the associatedMedia data
+        $this sdo:associatedMedia ?associatedMedia .
+        ?associatedMedia a ?mediaType ;
+            sdo:encodingFormat ?encodingFormat .
+        VALUES ?mediaType { 
+            sdo:ImageObject  
+            sdo:VideoObject 
+            sdo:AudioObject 
+            sdo:3DModel 
+        }
+        $this sdo:license ?license ;
+              sdo:url ?url .
+        OPTIONAL { $this sdo:conditionsOfAccess ?conditionsOfAccess }
+        OPTIONAL { $this sdo:duration ?duration }
+        BIND(BNODE() as ?associatedMediaUri)
+    }
+    UNION 
+    {
+        $this sdo:creator/sdo:creator ?creator.
+        OPTIONAL {
+            ?creator skos:prefLabel ?_creatorName 
+            BIND(IF(LANG(?_creatorName) != "", ?_creatorName, STRLANG(STR(?_creatorName), "nl")) AS ?creatorName)
+        }
+        BIND(BNODE() as ?creatorUri)
+        FILTER(ISIRI(?creator))
+    }
+    UNION 
+    {
+        $this sdo:identifier ?identifier
+        BIND(IRI("https://www.kb.nl/en/about-us/services/nbn-agency-nl") as ?propertyID) 
+        FILTER(CONTAINS(STR(?identifier),"URN:NBN"))
+        BIND(BNODE() as ?identifierUri)
+    }
+    UNION {
+        $this sdo:locationCreated/rdfs:label ?locationCreatedName 
+        BIND(BNODE() as ?locationCreatedUri)
+    }
+    UNION
+    {
+        # properties that can be mapped direct
+        # including properties outside NDE-Schema-AP
+        VALUES ?otherProperty { 
+            sdo:actor 
+           # sdo:additionalType ## ignored: not allowed as Literal
+            sdo:alternativeHeadline 
+            sdo:byArtist 
+            sdo:contributor
+            sdo:abstract
+            sdo:description
+            sdo:hasPart
+            sdo:inLanguage
+            sdo:keywords
+            # sdo:material ## ignored: doesn't contain useful info
+            sdo:partOfSeason
+            sdo:partOfSeries
+            sdo:productionCompany
+            sdo:provider
+            sdo:publisher
+            sdo:roleName
+        }
+        {
+            $this ?otherProperty ?otherObjectUri .
+            FILTER(ISIRI(?otherObjectUri))
+        }
+        UNION
+        {
+            $this ?otherProperty ?otherObjectBN .
+            ?otherObjectBN ?p_propOther ?o_objOther  .
+            FILTER(ISBLANK(?otherObjectBN))
+        }
+        UNION 
+        {
+            $this ?otherProperty ?_otherObject .
+            BIND(IF(LANG(?_otherObject) != "", 
+                ?_otherObject, 
+                STRLANG(STR(?_otherObject), "nl")) 
+                AS ?otherObjectLiteral)
+            FILTER(ISLITERAL(?_otherObject))            
+        }
+     }
+}

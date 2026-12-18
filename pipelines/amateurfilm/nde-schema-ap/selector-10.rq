@@ -1,0 +1,13 @@
+PREFIX sdo: <https://schema.org/>
+
+SELECT DISTINCT $this WHERE {
+  $this a sdo:CreativeWork ;
+    sdo:associatedMedia ?associatedMedia .
+
+  # only collect CreativeWorks at the root level
+  FILTER(!ISBLANK($this))
+
+  # all records should include media
+  FILTER(BOUND(?associatedMedia))
+}
+ORDER BY $this

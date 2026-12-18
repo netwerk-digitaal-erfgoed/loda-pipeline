@@ -1,0 +1,173 @@
+PREFIX sdo: <https://schema.org/>
+
+# sdo:identifier V
+# sdo:provider
+# sdo:isPartOf
+# sdo:genre V
+# sdo:description V
+# sdo:temporalCoverage V
+# sdo:keywords V
+# sdo:contentLocation V
+# sdo:author V
+# sdo:image V
+# sdo:name V
+# sdo:address V
+# sdo:addressLocality V
+# sdo:streetAddress V
+# sdo:jobTitle X
+# sdo:contentUrl V
+# sdo:encodingFormat V
+# sdo:material V
+# sdo:creativeWorkStatus
+# sdo:publisher X # unclear what the relation with sdo:author is
+# sdo:legalName X # 
+# sdo:postalCode V
+
+
+CONSTRUCT {
+  $this a sdo:CreativeWork ;
+    sdo:name ?name ;
+    sdo:associatedMedia ?manifestUrl ;
+    sdo:associatedMedia ?associatedMediaUri ;
+    sdo:creator ?creatorUri ;
+    sdo:contentLocation ?contentLocationUri ;
+    sdo:temporalCoverage ?temporalCoverage ;
+    ?definedTermProp_out ?definedTermUri ; # generic way of handling definedTerm type data
+    ?otherProperty ?otherObjectLiteral ; # default construct to pass literals (only add language tag)
+    ?otherProperty ?otherObjectUri ; # default construct to pass URIs 
+    ?otherProperty ?otherObjectBN . # default construct to pass info stored in blank nodes
+
+  ?otherObjectBN ?p_propOther ?o_objOther .
+
+  ?manifestUrl  
+    # ecodingFormat for manifest is not complete in source so use a fixed value
+    sdo:encodingFormat ?manifesEncodingFormat ;
+    sdo:license <http://creativecommons.org/publicdomain/zero/1.0/> . # defined at datasetlevel
+
+  ?associatedMediaUri a sdo:MediaObject, sdo:ImageObject;
+    sdo:contentUrl ?contentUrl;
+    sdo:thumbnailUrl ?contentUrl ;
+    sdo:license <http://creativecommons.org/publicdomain/zero/1.0/> . # defined at datasetlevel
+
+  ?creatorUri a sdo:Person ;
+    sdo:name ?creatorName .
+
+  ?contentLocationUri a sdo:Place ;
+    sdo:name ?contentLocationName ;
+    sdo:address ?addressUri .
+    
+  ?addressUri a sdo:Address ;
+    sdo:addressLocality ?addressLocality ;
+    sdo:streetAddress ?streetAddress ;
+    sdo:postalCode ?postalCode .
+
+  ?definedTermUri a sdo:DefinedTerm ;
+    sdo:name ?definedTerm .
+}
+WHERE {
+  # SCHEMA-AP requires an exact specification of the manifest encoding including bouble quotes 
+  # so special attention is needed to build this string
+  BIND(CONCAT("application/ld+json;profile=","\"","http://iiif.io/api/presentation/3/context.json","\"") as ?manifesEncodingFormat)
+  {
+    $this sdo:identifier ?identifier .
+    # the source doesn't provide a name or title so we create one based on the identifier
+    BIND(STRLANG(CONCAT("Fotonummer ", STR(?identifier)),"nl") as ?name )
+  }
+  UNION 
+  {
+    # assume the sdo:temporalCoverage is ISO 8601 compliant
+    # if passed as string it must be without LANG tag
+    # assume all values are type as a string without LANG tag
+    $this sdo:temporalCoverage ?temporalCoverage . 
+    FILTER(!REGEX(?temporalCoverage,"^/","i")) # ignore non invalid periods starting with a '/'
+    FILTER(!STR(?temporalCoverage="")) # exclude empty strings
+  }
+  UNION {
+    # fix invalid periods starting with a '/' rewrite them into '../'
+    $this sdo:temporalCoverage ?_temporalCoverage . 
+    BIND(REPLACE(?_temporalCoverage,"/","../") as ?temporalCoverage )
+    FILTER(REGEX(?_temporalCoverage,"^/","i"))
+  }
+  UNION
+  {
+    $this sdo:contentLocation/sdo:address ?address .
+    ?address sdo:addressLocality ?addressLocality .
+    OPTIONAL {
+      ?address sdo:streetAddress ?streetAddress 
+    }
+    OPTIONAL {
+      ?address sdo:postalCode ?postalCode  
+    }
+    BIND(IF(LANG(?addressLocality) != "", ?addressLocality,STRLANG(STR(?addressLocality), "nl")) AS ?contentLocationName)
+    BIND(BNODE() as ?contentLocationUri)
+    BIND(BNODE() as ?addressUri)
+    FILTER(isLiteral(?addressLocality)) # this is used for sdo:name so it must be a string
+  }
+  UNION 
+  {
+    $this sdo:author/sdo:name ?_creatorName .
+    BIND(IF(LANG(?_creatorName) != "", ?_creatorName,STRLANG(STR(?_creatorName), "nl")) AS ?creatorName)
+    FILTER(ISLITERAL(?_creatorName))
+    BIND(BNODE() as ?creatorUri)            
+  }
+  UNION
+  {
+    # build the associatedMedia data for the manifest
+    $this sdo:image ?image .
+    ?image sdo:contentUrl ?_manifestUrl .
+    BIND(URI(STR(?_manifestUrl)) as ?manifestUrl)
+    FILTER(ISBLANK(?image)) # assume the manifest is defined through a blank node
+  }
+  UNION
+  {
+    # build the associatedMedia data for a default ImageObject
+    $this sdo:image ?_contentUrl .
+    FILTER(!ISBLANK(?_contentUrl)) # assume the image link is a direct link in sdo:image
+    BIND(BNODE() as ?associatedMediaUri)   
+    BIND(URI(STR(?_contentUrl)) as ?contentUrl) 
+  }
+  UNION 
+  {
+    # the following source properties must be modelled as definedTerms
+    # using the _in and _out properties name enables the mapping
+    # of properties from source to target
+    VALUES ( ?definedTermProp_in ?definedTermProp_out ) {  
+      ( sdo:additionalType sdo:additionalType )
+      ( sdo:keywords sdo:about )  # sdo:keywords is not supported by SCHEMA-AP, map to sdo:about
+      ( sdo:genre sdo:genre )
+      ( sdo:material sdo:material )
+    }
+    $this ?definedTermProp_in ?_definedTerm
+    BIND(IF(LANG(?_definedTerm) != "", ?_definedTerm,STRLANG(STR(?_definedTerm), "nl")) AS ?definedTerm)
+    BIND(BNODE() as ?definedTermUri)
+  }
+  UNION 
+  {
+    # properties that can be mapped direct
+    # including properties outside NDE-Schema-AP
+    # this is rather heavy if only property is used
+    # leaving it in as a standard approach
+    VALUES ?otherProperty { 
+      sdo:description
+    }
+    {
+      $this ?otherProperty ?otherObjectUri .
+      FILTER(ISIRI(?otherObjectUri)) # no processing when is a URI
+    }
+    UNION
+    {
+      $this ?otherProperty ?otherObjectBN .
+      ?otherObjectBN ?p_propOther ?o_objOther  .
+      FILTER(ISBLANK(?otherObjectBN)) # if defined as blank node 
+    }
+    UNION 
+    {
+      $this ?otherProperty ?_otherObject .
+      BIND(IF(LANG(?_otherObject) != "", 
+        ?_otherObject, 
+        STRLANG(STR(?_otherObject), "nl")) 
+        AS ?otherObjectLiteral)
+      FILTER(ISLITERAL(?_otherObject))            
+    }
+  }
+}
