@@ -39,7 +39,9 @@ In a stage group directory:
 - `selector-N.rq` is a SELECT query that returns the `$this` items for stage `N`. `selector-1-2.rq` is shared by stages 1 and 2.
 - `executor-N*.rq` are CONSTRUCT queries that run for each item of stage `N`, such as `executor-10-record.rq`. A stage without a selector runs its executors once on the whole dataset.
 
-Stages run in order of their number. Each stage group's output is validated against the `shapes.ttl` in its directory in `generic/`.
+Stages run in order of their number and will use the output of their previous stage. So in order to run post-processing for a stage 100 EDM mapping you could add a `selector-101.rq` and `executor-101.rq` to the EDM stage directory (`pipelines/<pipeline-name>/edm/...`).
+
+Each stage group's output is validated against the `shapes.ttl` in its directory in `generic/`.
 
 ## The SCHEMA-AP-NDE stage group is optional
 
