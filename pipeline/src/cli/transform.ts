@@ -1,12 +1,7 @@
 import {Command, Option} from '@commander-js/extra-typings';
-import {applicationConfig, getPipelineConfig} from '../config.js';
+import {applicationConfig, getPipelineConfig} from '../config/index.js';
 import {STAGE_GROUPS, type StageGroupName} from '../pipeline/scan-stages.js';
-import {
-  baseDir,
-  datasetOptions,
-  overrideDirs,
-  qleverOptions,
-} from './options.js';
+import {baseDir, datasetOptions, qleverOptions} from './options.js';
 
 export const command = new Command('transform')
   .description(
@@ -71,7 +66,9 @@ export async function transform({
   const pipelineConfig = await getPipelineConfig(pipeline);
   const sourceDatasetFile =
     datasetFile ??
-    (inputFile === undefined ? undefined : pipelineConfig.output.paths.dataset);
+    (inputFile === undefined
+      ? undefined
+      : pipelineConfig.paths.sourceDescription);
   await runTransform({
     name: `${pipeline}-${stage}`,
     source:
@@ -82,13 +79,13 @@ export async function transform({
     stages: {
       group: stage,
       baseDir: baseDir(),
-      overrideDirs: overrideDirs(pipelineConfig),
+      overrideDirs: [pipelineConfig.paths.pipelineDir],
       validationOutputDir: applicationConfig.getPath(
         applicationConfig.VALIDATION_OUTPUT_DIR,
       ),
       batchSize: applicationConfig.STAGE_BATCH_SIZE,
       maxConcurrency: applicationConfig.STAGE_MAX_CONCURRENCY,
-      maxResults: pipelineConfig.maxResults,
+      maxResults: pipelineConfig.stages.maxResults,
     },
     stageOutputDir: applicationConfig.getPath(
       applicationConfig.STAGE_OUTPUT_DIR,

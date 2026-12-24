@@ -1,3 +1,4 @@
+import {PipelineConfig} from '../config/index.js';
 import {
   createDatasetSelector,
   type DatasetSelectorOptions,
@@ -22,7 +23,7 @@ export interface RunCheckOptions {
   provenanceDir: string | undefined;
   /** What the pipeline version is computed from. */
   version: {
-    pipeline: {dataset: unknown; overrides?: string[]};
+    pipelineConfig: PipelineConfig;
     configDirs: string[];
     rdf2edmImage: string;
   };
@@ -60,7 +61,7 @@ export async function runCheck({
       createDatasetSelector(dataset),
       createQleverResolvers(qlever),
       computePipelineVersion(
-        version.pipeline,
+        version.pipelineConfig,
         version.configDirs,
         version.rdf2edmImage,
       ),

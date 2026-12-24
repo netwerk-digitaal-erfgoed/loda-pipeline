@@ -1,5 +1,5 @@
 import {Command, Option} from '@commander-js/extra-typings';
-import {applicationConfig, getPipelineConfig} from '../config.js';
+import {applicationConfig, getPipelineConfig} from '../config/index.js';
 
 export const command = new Command('rdf2edm')
   .description(
@@ -19,11 +19,13 @@ export const command = new Command('rdf2edm')
   .option('--outputFile <outputFile>', 'EDM XML zip file to write')
   .action(async (options, cmd) => {
     if (options.pipeline !== undefined) {
-      const {dir, files} = (await getPipelineConfig(options.pipeline)).output;
+      const {outputDir, getOutputFile} = (
+        await getPipelineConfig(options.pipeline)
+      ).paths;
       await rdf2edm({
-        mountDir: dir,
-        inputFile: files.nt,
-        outputFile: files.edmXmlZip,
+        mountDir: outputDir,
+        inputFile: getOutputFile('edm', 'n-triples').name,
+        outputFile: getOutputFile('edm', 'rdf+xml', 'zip').name,
       });
       return;
     }

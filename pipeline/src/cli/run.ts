@@ -1,6 +1,6 @@
 import {mkdir} from 'node:fs/promises';
 import {Command} from '@commander-js/extra-typings';
-import {getPipelineConfig} from '../config.js';
+import {getPipelineConfig} from '../config/index.js';
 import logger from '../logger.js';
 import type {StageGroupName} from '../pipeline/scan-stages.js';
 import {check} from './check.js';
@@ -46,10 +46,16 @@ export async function run({
   force: boolean;
 }): Promise<void> {
   // Workflow parameters: the shared volume and the paths on it.
-  const {dir, files, paths} = (await getPipelineConfig(pipeline)).output;
-  await mkdir(dir, {recursive: true});
+  const {outputDir, sourceDescription, outputDescription, getOutputFile} = (
+    await getPipelineConfig(pipeline)
+  ).paths;
+  await mkdir(outputDir, {recursive: true});
 
-  const checked = await check({pipeline, datasetFile: paths.dataset, local});
+  const checked = await check({
+    pipeline,
+    datasetFile: sourceDescription,
+    local,
+  });
 
   // when: {{steps.check.outputs.parameters.status}} == ready
   if (checked.status !== 'ready') {
@@ -64,8 +70,8 @@ export async function run({
     await transform({
       pipeline,
       stage: 'nde-schema-ap',
-      datasetFile: paths.dataset,
-      outputFile: paths.schemaAp,
+      datasetFile: sourceDescription,
+      outputFile: getOutputFile('nde-schema-ap', 'n-triples').path,
       force,
     });
   }
@@ -73,32 +79,34 @@ export async function run({
   await transform({
     pipeline,
     stage: 'edm',
-    datasetFile: paths.dataset,
-    inputFile: runSchemaAp ? paths.schemaAp : undefined,
-    outputFile: paths.nt,
+    datasetFile: sourceDescription,
+    inputFile: runSchemaAp
+      ? getOutputFile('nde-schema-ap', 'n-triples').path
+      : undefined,
+    outputFile: getOutputFile('edm', 'n-triples').path,
     force,
   });
 
   await rdf2edm({
-    mountDir: dir,
-    inputFile: files.nt,
-    outputFile: files.edmXmlZip,
+    mountDir: outputDir,
+    inputFile: getOutputFile('edm', 'n-triples').name,
+    outputFile: getOutputFile('edm', 'rdf+xml', 'zip').name,
   });
 
   await describe({
     pipeline,
-    datasetFile: paths.dataset,
-    ntFile: paths.nt,
-    ntGzFile: paths.ntGz,
-    edmXmlZipFile: paths.edmXmlZip,
-    descriptionFile: paths.description,
+    datasetFile: sourceDescription,
+    ntFile: getOutputFile('edm', 'n-triples').path,
+    ntGzFile: getOutputFile('edm', 'n-triples', 'gzip').path,
+    edmXmlZipFile: getOutputFile('edm', 'rdf+xml', 'zip').path,
+    descriptionFile: outputDescription,
   });
 
   await upload({
     pipeline,
-    ntGzFile: paths.ntGz,
-    edmXmlZipFile: paths.edmXmlZip,
-    descriptionFile: paths.description,
+    ntGzFile: getOutputFile('edm', 'n-triples', 'gzip').path,
+    edmXmlZipFile: getOutputFile('edm', 'rdf+xml', 'zip').path,
+    descriptionFile: outputDescription,
     upload: doUpload,
   });
 

@@ -25,12 +25,12 @@ The output is written to `output/`.
 ## Repository
 
 ```
-pipelines.yaml       Pipelines by name, with their dataset URI
 pipelines/
-├── generic/         Queries and SHACL shapes shared by all pipelines
+├── generic/         Configuration, queries and SHACL shapes shared by all pipelines
+│   ├── config.yaml
 │   ├── nde-schema-ap/
 │   └── edm/
-└── <pipeline>/      Queries that override or add to generic/
+└── <pipeline>/      A pipeline: its config.yaml, and queries that override or add to generic/
 pipeline/            The loda CLI
 validation-tool/     The validation tool
 europeana-tools/     Europeana's rdf2edm converter, as a Docker image

@@ -9,8 +9,8 @@
     "erasableSyntaxOnly": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
-    "lib": ["ES2024", "DOM"],
+    "lib": ["ESNext", "DOM"],
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "server", "scripts", "types", "vite.config.ts"]
+  "include": ["src", "server", "scripts", "types", "test", "vite.config.ts", "vitest.config.ts"]
 }

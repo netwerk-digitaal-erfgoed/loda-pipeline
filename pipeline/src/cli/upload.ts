@@ -1,5 +1,5 @@
 import {Command} from '@commander-js/extra-typings';
-import {applicationConfig} from '../config.js';
+import {applicationConfig} from '../config/index.js';
 import logger from '../logger.js';
 
 export const command = new Command('upload')

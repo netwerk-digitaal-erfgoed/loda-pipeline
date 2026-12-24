@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "ROOT_DIR=.. vite",
     "validate": "node scripts/validate.ts",
+    "test": "vitest run",
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
@@ -28,6 +29,7 @@
     "@vitejs/plugin-vue": "^6.0.10",
     "typescript": "^6.0.3",
     "vite": "^8.3.8",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.3.14"
   }
 }

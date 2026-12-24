@@ -1,5 +1,5 @@
 import {Command} from '@commander-js/extra-typings';
-import {getPipelineConfig} from '../config.js';
+import {getPipelineConfig} from '../config/index.js';
 import {provenanceDir} from './options.js';
 
 export const command = new Command('record')
@@ -41,7 +41,7 @@ export async function record({
   await recordProcessed({
     provenanceDir: provenanceDir(),
     pipelineName: pipeline,
-    datasetIri: new URL(pipelineConfig.dataset.uri),
+    datasetIri: new URL(pipelineConfig.source.uri),
     sourceFingerprint: sourceFingerprint === '' ? null : sourceFingerprint,
     pipelineVersion,
   });

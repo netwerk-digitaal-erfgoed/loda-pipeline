@@ -6,8 +6,8 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {promisify} from 'node:util';
 import {DataFactory, Parser, Store} from 'n3';
 import {afterAll, beforeAll, describe, expect, it} from 'vitest';
-import {baseDir, overrideDirs} from '../src/cli/options.js';
-import {applicationConfig, getPipelineConfigs} from '../src/config.js';
+import {baseDir} from '../src/cli/options.js';
+import {applicationConfig, getPipelineConfigs} from '../src/config/index.js';
 import {STAGE_GROUPS} from '../src/pipeline/scan-stages.js';
 import {createStages} from '../src/pipeline/stages.js';
 
@@ -100,17 +100,17 @@ describe.each(pipelines)('the $name pipeline', config => {
   });
 
   it('has its override directories', async () => {
-    const dirs = overrideDirs(config);
+    const dirs = [config.paths.pipelineDir];
     const present = await Promise.all(dirs.map(exists));
 
     expect(dirs.filter((_, index) => !present[index])).toEqual([]);
   });
 
-  it.runIf(config.dataset.file !== undefined)(
+  it.runIf(config.source.file !== undefined)(
     'has a dataset description with distributions',
     async () => {
       const store = await readStore(
-        applicationConfig.getPath(config.dataset.file!),
+        applicationConfig.getPath(config.source.file!),
       );
 
       expect(
@@ -127,11 +127,11 @@ describe.each(pipelines)('the $name pipeline', config => {
     const stages = await createStages({
       group,
       baseDir: baseDir(),
-      overrideDirs: overrideDirs(config),
+      overrideDirs: [config.paths.pipelineDir],
       validationOutputDir,
       batchSize: applicationConfig.STAGE_BATCH_SIZE,
       maxConcurrency: applicationConfig.STAGE_MAX_CONCURRENCY,
-      maxResults: config.maxResults,
+      maxResults: config.stages.maxResults,
     });
 
     expect(stages).not.toHaveLength(0);

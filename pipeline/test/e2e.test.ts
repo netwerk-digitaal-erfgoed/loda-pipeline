@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib';
 import {DataFactory, type Store} from 'n3';
 import unzipper from 'unzipper';
 import {beforeAll, describe, expect, it} from 'vitest';
-import type {PipelineConfig} from '../src/config.js';
+import type {PipelineConfig} from '../src/config/index.js';
 import {validateFile} from '../src/pipeline/validator.js';
 import {
   describe as describeQuad,
@@ -45,7 +45,7 @@ describe('the toys pipeline on the mock root', () => {
   beforeAll(async () => {
     process.env.ROOT_DIR = rootDir;
     const {applicationConfig, getPipelineConfig} =
-      await import('../src/config.js');
+      await import('../src/config/index.js');
     const {run} = await import('../src/cli/run.js');
 
     await Promise.all(
@@ -62,8 +62,8 @@ describe('the toys pipeline on the mock root', () => {
 
     [stores.source, stores['nde-schema-ap'], stores.edm] = await Promise.all([
       readStore(path.join(rootDir, 'pipelines/toys/houten-speelgoed.ttl')),
-      readStore(config.output.paths.schemaAp),
-      readStore(config.output.paths.nt),
+      readStore(config.paths.getOutputFile('nde-schema-ap', 'n-triples').path),
+      readStore(config.paths.getOutputFile('edm', 'n-triples').path),
     ]);
     records = stores.source
       .getSubjects(rdf('type'), sdo('CreativeWork'), null)
@@ -71,7 +71,9 @@ describe('the toys pipeline on the mock root', () => {
   });
 
   const outputFile = (group: Group) =>
-    group === 'edm' ? config.output.paths.nt : config.output.paths.schemaAp;
+    group === 'edm'
+      ? config.paths.getOutputFile('edm', 'n-triples').path
+      : config.paths.getOutputFile('nde-schema-ap', 'n-triples').path;
 
   it('reads records from the source', () => {
     expect(records.length).toBeGreaterThan(0);
@@ -185,7 +187,9 @@ describe('the toys pipeline on the mock root', () => {
   });
 
   it('converts every record to EDM XML', async () => {
-    const zip = await unzipper.Open.file(config.output.paths.edmXmlZip);
+    const zip = await unzipper.Open.file(
+      config.paths.getOutputFile('edm', 'rdf+xml', 'zip').path,
+    );
     const entries = zip.files.filter(
       entry => entry.type === 'File' && entry.path.endsWith('.edm.xml'),
     );
@@ -203,17 +207,22 @@ describe('the toys pipeline on the mock root', () => {
 
   it('gzips the EDM N-Triples', async () => {
     const [nt, ntGz] = await Promise.all([
-      readFile(config.output.paths.nt),
-      readFile(config.output.paths.ntGz),
+      readFile(config.paths.getOutputFile('edm', 'n-triples').path),
+      readFile(config.paths.getOutputFile('edm', 'n-triples', 'gzip').path),
     ]);
 
     expect(gunzipSync(ntGz).equals(nt)).toBe(true);
   });
 
   it('describes the published distributions', async () => {
-    const description = await readStore(config.output.paths.description);
+    const description = await readStore(config.paths.outputDescription);
     const dataset = namedNode(`https://dc4eu.nl/id/datasets/${config.name}`);
-    const numTriples = (await readFile(config.output.paths.nt, 'utf-8'))
+    const numTriples = (
+      await readFile(
+        config.paths.getOutputFile('edm', 'n-triples').path,
+        'utf-8',
+      )
+    )
       .split('\n')
       .filter(line => line.length > 0).length;
 
@@ -221,7 +230,7 @@ describe('the toys pipeline on the mock root', () => {
       dcat('Dataset'),
     ]);
     expect(description.getObjects(dataset, dcterms('title'), null)).toEqual([
-      literal(config.dataset.description!.title!, 'en'),
+      literal(config.output.description.values.title!, 'en'),
     ]);
     expect(
       description.getObjects(dataset, dcat('distribution'), null),

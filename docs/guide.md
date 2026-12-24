@@ -15,24 +15,27 @@ The output of each transform is validated against SHACL shapes. The [pipeline re
 
 ## Structure
 
-A pipeline is an entry in `pipelines.yaml`:
+A pipeline is a directory under `pipelines/` with a `config.yaml`. Every such directory is recognised as a pipeline, named after the directory. `pipelines/generic/` is the exception: its `config.yaml` holds the defaults for all pipelines.
 
-*pipelines.yaml:*
+*pipelines/amateurfilm/config.yaml:*
 ```yaml
-pipelines:
-  amateurfilm:
-    dataset:
-      uri: http://data.beeldengeluid.nl/id/dataset/0029
-    overrides:
-      - pipelines/amateurfilm
+source:
+  uri: http://data.beeldengeluid.nl/id/dataset/0029
+
+output:
+  description:
+    values:
+      createdDate: 2026-01-23
 ```
+
+A pipeline's `config.yaml` is merged with `pipelines/generic/config.yaml`. A value set in the pipeline overrides the generic one, an empty or missing value keeps it. See the [pipeline reference](pipeline.md#pipeline-configuration) for more.
 
 The mapping runs in two stage groups, each a directory with SPARQL construct queries:
 
 1. `nde-schema-ap`: source to SCHEMA-AP-NDE (optional)
 2. `edm`: SCHEMA-AP-NDE to EDM
 
-`pipelines/generic/` holds the queries for both, shared by all pipelines. An override directory such as `pipelines/amateurfilm/` holds the pipeline's own queries, in the same layout. A file there replaces the file with the same name in `generic/`, or adds to it.
+`pipelines/generic/` holds the queries shared by all pipelines. The pipeline directory, such as `pipelines/amateurfilm/`, holds the pipeline's own queries, in the same layout. A file there replaces the file with the same name in `generic/`, or adds to it.
 
 In a stage group directory:
 
@@ -45,18 +48,17 @@ Each stage group's output is validated against the `shapes.ttl` in its directory
 
 ## The SCHEMA-AP-NDE stage group is optional
 
-`nde-schema-ap` only runs when the pipeline's override directory has its own `nde-schema-ap/` queries. Without them, the source is taken to be SCHEMA-AP-NDE already and goes straight to `edm`.
+`nde-schema-ap` only runs when the pipeline directory has its own `nde-schema-ap/` queries. Without them, the source is taken to be SCHEMA-AP-NDE already and goes straight to `edm`.
 
 ## EDM dataset description
 
-`describe` generates the description of the published EDM dataset from [`pipelines/generic/datasetdescription.ttl.hbs`](../pipelines/generic/datasetdescription.ttl.hbs). It takes the title, creator and language from the source dataset in the register. Set `dataset.description` in `pipelines.yaml` to fill in or replace them:
+`describe` generates the description of the published EDM dataset from [`pipelines/generic/datasetdescription.ttl.hbs`](../pipelines/generic/datasetdescription.ttl.hbs). It takes the title, creator and language from the source dataset in the register. Set `output.description.values` in the pipeline's `config.yaml` to fill in or replace them:
 
-*pipelines.yaml:*
+*pipelines/amateurfilm/config.yaml:*
 ```yaml
-amateurfilm:
-  dataset:
-    uri: http://data.beeldengeluid.nl/id/dataset/0029
-    description:
+output:
+  description:
+    values:
       createdDate: 2026-01-23
       title: Amateurfilms
       creator:
@@ -76,14 +78,13 @@ amateurfilm:
 
 ## Source datasets not in the register
 
-A `dataset.ttl` set as `dataset.file` in `pipelines.yaml` replaces the distributions in the register. `dcat:mediaType` tells the importer the format:
+A `dataset.ttl` set as `source.file` in the pipeline's `config.yaml` replaces the distributions in the register. `dcat:mediaType` tells the importer the format:
 
-*pipelines.yaml:*
+*pipelines/amateurfilm/config.yaml:*
 ```yaml
-amateurfilm:
-  dataset:
-    uri: http://data.beeldengeluid.nl/id/dataset/0029
-    file: pipelines/amateurfilm/dataset.ttl
+source:
+  uri: http://data.beeldengeluid.nl/id/dataset/0029
+  file: pipelines/amateurfilm/dataset.ttl
 ```
 
 *pipelines/amateurfilm/dataset.ttl:*
@@ -110,14 +111,13 @@ To run a pipeline on a file:
    [] dcat:distribution [ dcat:accessURL <data.nt.gz> ] .
    ```
 
-3. Point to it from `pipelines.yaml`:
+3. Point to it from the pipeline's `config.yaml`:
 
-   *pipelines.yaml:*
+   *pipelines/amateurfilm/config.yaml:*
    ```yaml
-   amateurfilm:
-     dataset:
-       uri: http://data.beeldengeluid.nl/id/dataset/0029
-       file: pipelines/amateurfilm/dataset.ttl
+   source:
+     uri: http://data.beeldengeluid.nl/id/dataset/0029
+     file: pipelines/amateurfilm/dataset.ttl
    ```
 
 4. Allow local files, either in `.env`:
@@ -152,11 +152,11 @@ The output goes to `output/`:
 | `output/stages/`     | The output of each stage                                 |
 | `output/validation/` | Validation reports, one directory per stage group        |
 
-For quick runs, `maxResults` limits the number of items each stage selects:
+For quick runs, `stages.maxResults` limits the number of items each stage selects:
 
-*pipelines.yaml:*
+*pipelines/amateurfilm/config.yaml:*
 ```yaml
-amateurfilm:
+stages:
   maxResults: 100
 ```
 

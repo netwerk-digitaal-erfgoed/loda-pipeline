@@ -4,8 +4,8 @@ import {createGzip} from 'node:zlib';
 import unzipper from 'unzipper';
 import {readDatasetFile} from '../check/dataset-file.js';
 import {
-  type DescriptionOverrides,
   generateDescription,
+  GenerateDescriptionOptions,
   getQueryFileUrls,
   type QueryFileOptions,
 } from './generator.js';
@@ -19,7 +19,7 @@ export interface DescribeOptions {
   edmXmlZipFile: string;
   /** Identifies the output dataset. */
   id: string;
-  overrides?: DescriptionOverrides;
+  overrides?: GenerateDescriptionOptions['overrides'];
   /** Where the distributions are published. */
   urls: {ntGz: string; edmXmlZip: string};
   queryFiles: QueryFileOptions;

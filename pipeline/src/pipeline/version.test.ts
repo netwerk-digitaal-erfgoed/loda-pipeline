@@ -2,14 +2,21 @@ import {mkdir, mkdtemp, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {afterEach, beforeEach, describe, expect, it} from 'vitest';
-import {createOutputConfig, type PipelineConfig} from '../config.js';
+import {computePaths, type PipelineConfig} from '../config/index.js';
 import {computePipelineVersion} from './version.js';
 
 const uri = 'https://example.org/dataset';
 const pipelineConfig: PipelineConfig = {
   name: 'example',
-  dataset: {uri},
-  output: createOutputConfig('output', uri),
+  source: {uri},
+  stages: {bindings: {values: {}}},
+  output: {
+    description: {
+      template: 'template',
+      values: {createdDate: '2026-01-01'},
+    },
+  },
+  paths: computePaths('pipeline', 'output', uri),
 };
 const image = 'image';
 
@@ -41,7 +48,15 @@ const cases: Case[] = [
   },
   {
     description: 'the pipeline config changed',
-    config: {...pipelineConfig, overrides: ['pipelines/example']},
+    config: {
+      ...pipelineConfig,
+      output: {
+        description: {
+          template: 'other-template',
+          values: {createdDate: '2026-01-01'},
+        },
+      },
+    },
     changed: true,
   },
   {

@@ -1,0 +1,7 @@
+source: 
+  uri: https://atlantislite.deventit.nl/AtlantisPubliek/data/dataset/MHD+-+Eerste+Wereldoorlog
+
+output:
+  description:
+    values:
+      createdDate: 2026-08-11

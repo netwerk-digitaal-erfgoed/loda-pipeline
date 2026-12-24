@@ -1,0 +1,7 @@
+source: 
+  uri: https://zoeken.erfgoedshertogenbosch.nl/AtlantisPubliek/data/dataset/Dataset+Beeldbank+Erfgoed+%27s-Hertogenbosch
+
+output:
+  description:
+    values:
+      createdDate: 2026-01-23

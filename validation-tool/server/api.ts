@@ -20,12 +20,12 @@ import {describeRecord, ownNode, recordsOfClass, toTree, toTurtle} from './recor
 import {findSourceDump} from './source.ts';
 
 export interface ValidationApiOptions {
-  /** The pipeline repository, with pipelines.yaml and base/. */
+  /** The pipeline repository, with pipelines/. */
   repoDir: string;
 }
 
 /** The files the pipelines' layout depends on. */
-const LAYOUT_FILES = ['pipelines.yaml', '.env', 'base', 'overrides'];
+const LAYOUT_FILES = ['pipelines', '.env'];
 
 const STAGE_GROUP_LABELS: Record<string, string> = {
   'nde-schema-ap': 'SCHEMA-AP-NDE',

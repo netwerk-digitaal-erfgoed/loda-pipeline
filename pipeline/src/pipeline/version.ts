@@ -1,6 +1,7 @@
 import {createHash} from 'node:crypto';
 import {glob, readFile} from 'node:fs/promises';
 import path from 'node:path';
+import {PipelineConfig} from '../config/index.js';
 
 /**
  * A version of everything that determines the pipeline's output for a dataset:
@@ -8,12 +9,12 @@ import path from 'node:path';
  * rdf2edm image. Opaque; only ever compared for equality.
  */
 export async function computePipelineVersion(
-  {dataset, overrides}: {dataset: unknown; overrides?: string[]},
+  pipelineConfig: PipelineConfig,
   configDirs: string[],
   rdf2edmImage: string,
 ): Promise<string> {
   const hash = createHash('sha256');
-  hash.update(JSON.stringify({dataset, overrides, rdf2edmImage}));
+  hash.update(JSON.stringify({...pipelineConfig, rdf2edmImage}));
   for (const [index, dir] of configDirs.entries()) {
     const entries = await Array.fromAsync(
       glob('**/*', {cwd: dir, withFileTypes: true}),

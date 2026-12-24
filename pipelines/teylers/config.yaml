@@ -1,0 +1,7 @@
+source: 
+  uri: https://n2t.net/ark:/72166/dataset
+
+output:
+  description:
+    values:
+      createdDate: 1970-01-01 # placeholder

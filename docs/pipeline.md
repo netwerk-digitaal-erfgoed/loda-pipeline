@@ -33,7 +33,7 @@ The [steps of a run](guide.md#how-a-run-works), in more detail.
 
 `check` selects the dataset and the data to load:
 
-1. The dataset comes from the [`dataset.ttl`](guide.md#datasets-not-in-the-register) set as `dataset.file` in `pipelines.yaml` if that lists distributions, otherwise from the dataset register by `dataset.uri`. Register distributions with `edm` in their URL are ignored, so a pipeline never reads its own published output.
+1. The dataset comes from the [`dataset.ttl`](guide.md#source-datasets-not-in-the-register) set as `source.file` in the pipeline's `config.yaml` if that lists distributions, otherwise from the dataset register by `source.uri`. Register distributions with `edm` in their URL are ignored, so a pipeline never reads its own published output.
 2. Every distribution is probed with an HTTP request; only those that respond are used.
 3. SPARQL endpoints are not queried: a data dump is always downloaded and loaded into QLever. Dumps are tried by format, in this order: N-Quads, N-Triples, Turtle, JSON-LD, RDF/XML, TriG.
 
@@ -46,7 +46,7 @@ With `PROVENANCE_DIR` set, `check` skips a dataset that has not changed since it
 A dataset is skipped when both of these match the recorded run:
 
 - **Source fingerprint**: the latest of the register's `dct:modified` and the dump's HTTP `Last-Modified`, plus its size. A dump with no date and no size has no fingerprint, so it is always processed.
-- **Pipeline version**: a hash of all files in `pipelines/generic/` and the pipeline's override directories, its `dataset` and `overrides` in `pipelines.yaml`, and the name of the rdf2edm image. Changes to the CLI's code do not change it.
+- **Pipeline version**: a hash of all files in `pipelines/generic/` and the pipeline directory, its merged configuration, and the name of the rdf2edm image. Changes to the CLI's code do not change it.
 
 ### Source data is downloaded once
 
@@ -87,7 +87,7 @@ The other commands are the steps of `run`, in order:
 
 With `--pipeline`, `rdf2edm` and `describe` work on the output of an earlier run in `output/`:
 
-`check` checks all pipelines in `pipelines.yaml`, or only the one given with `--pipeline`. With `--outputFile` it writes a JSON array with one result per pipeline to that file. Run with `LOG_LEVEL=debug` to print the full results.
+`check` checks all pipelines, or only the one given with `--pipeline`. With `--outputFile` it writes a JSON array with one result per pipeline to that file. Run with `LOG_LEVEL=debug` to print the full results.
 
 ```sh
 npm run loda -- check --outputFile output/check.json
@@ -122,7 +122,13 @@ QLEVER_ENV=native
 QLEVER_MEMORY_GB=16
 ```
 
-[`pipeline/src/config.ts`](../pipeline/src/config.ts) lists all settings.
+[`pipeline/src/config/application.ts`](../pipeline/src/config/application.ts) lists all settings.
+
+### Pipeline configuration
+
+Settings of one pipeline go in the `config.yaml` of its directory under `pipelines/`. A directory with a `config.yaml` is a pipeline, named after the directory. The `config.yaml` is merged with [`pipelines/generic/config.yaml`](../pipelines/generic/config.yaml): a value set in the pipeline overrides the generic one, an empty or missing value keeps it.
+
+The generic `config.yaml` shows the available fields; [`pipeline/src/config/pipeline.ts`](../pipeline/src/config/pipeline.ts) defines them.
 
 ### QLever
 

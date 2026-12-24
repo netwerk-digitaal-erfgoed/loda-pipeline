@@ -1,4 +1,4 @@
-import {applicationConfig, type PipelineConfig} from '../config.js';
+import {applicationConfig, type PipelineConfig} from '../config/index.js';
 import type {DatasetSelectorOptions} from '../pipeline/dataset-selector.js';
 import type {QleverOptions} from '../pipeline/distribution-resolver.js';
 
@@ -9,12 +9,6 @@ import type {QleverOptions} from '../pipeline/distribution-resolver.js';
 
 export function baseDir(): string {
   return applicationConfig.getPath(applicationConfig.BASE_CONFIG_DIR);
-}
-
-export function overrideDirs(pipelineConfig: PipelineConfig): string[] {
-  return (pipelineConfig.overrides ?? []).map(dir =>
-    applicationConfig.getPath(dir),
-  );
 }
 
 export function qleverOptions(forceDownload = false): QleverOptions {
@@ -32,10 +26,10 @@ export function datasetOptions(
   local = false,
 ): DatasetSelectorOptions {
   return {
-    datasetIri: new URL(pipelineConfig.dataset.uri),
+    datasetIri: new URL(pipelineConfig.source.uri),
     registryEndpoint: new URL(applicationConfig.REGISTRY_ENDPOINT),
-    datasetDescriptionFile: pipelineConfig.dataset.file
-      ? applicationConfig.getPath(pipelineConfig.dataset.file)
+    datasetDescriptionFile: pipelineConfig.source.file
+      ? applicationConfig.getPath(pipelineConfig.source.file)
       : undefined,
     allowLocalDistributions:
       local || applicationConfig.ALLOW_LOCAL_DISTRIBUTIONS,

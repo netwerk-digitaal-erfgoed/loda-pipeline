@@ -1,0 +1,22 @@
+source:
+  # URI of the dataset
+  uri:
+  # Path to local dataset description
+  file:
+
+stages:
+  # Maximum number of selector results to process per stage
+  maxResults:
+  # Custom bindings to inject into all construct queries
+  bindings:
+    values:
+      dataProvider: Netherlands Institute for Sound & Vision
+
+output:
+  description:
+    template: generic/datasetdescription.ttl.hbs
+    values:
+      title:
+      createdDate:
+      creator:
+      language:

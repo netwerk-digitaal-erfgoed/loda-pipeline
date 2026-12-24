@@ -4,6 +4,7 @@ import type {Dataset} from '@lde/dataset';
 import handlebars from 'handlebars';
 import * as z from 'zod';
 import {scanStageGroups} from '../pipeline/scan-stages.js';
+import type {PipelineConfig} from '../config/index.js';
 
 interface DistributionMetadata {
   /** Path of the distribution file. */
@@ -14,20 +15,12 @@ interface DistributionMetadata {
   url: string;
 }
 
-/** Values that replace those taken from the source dataset. */
-export interface DescriptionOverrides {
-  title?: string;
-  createdDate?: string;
-  creator?: {uri?: string; name?: string};
-  language?: string;
-}
-
-interface GenerateDescriptionOptions {
+export interface GenerateDescriptionOptions {
   /** The source dataset the distributions were generated from. */
   dataset: Dataset;
   /** Identifies the output dataset. */
   id: string;
-  overrides?: DescriptionOverrides;
+  overrides?: PipelineConfig['output']['description']['values'];
   distributions: {
     /** Gzipped N-Triples. */
     nt: DistributionMetadata;
@@ -114,7 +107,7 @@ export async function generateDescription({
 function toDatasetValues(
   dataset: Dataset,
   id: string,
-  overrides?: DescriptionOverrides,
+  overrides?: GenerateDescriptionOptions['overrides'],
 ): Partial<DatasetDescriptionData['dataset']> {
   return {
     id,

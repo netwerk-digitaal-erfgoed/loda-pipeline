@@ -1,7 +1,7 @@
 import {Command} from '@commander-js/extra-typings';
-import {applicationConfig, getPipelineConfig} from '../config.js';
+import {applicationConfig, getPipelineConfig} from '../config/index.js';
 import {getDistributionUrl} from '../distribution.js';
-import {baseDir, overrideDirs} from './options.js';
+import {baseDir} from './options.js';
 
 export const command = new Command('describe')
   .description(
@@ -17,14 +17,17 @@ export const command = new Command('describe')
   .option('--edmXmlZipFile <path>', 'zipped EDM XML')
   .option('--descriptionFile <path>', 'dataset description to write')
   .action(async ({pipeline, ...files}) => {
-    const {paths} = (await getPipelineConfig(pipeline)).output;
+    const {paths} = await getPipelineConfig(pipeline);
     await describe({
       pipeline,
-      datasetFile: files.datasetFile ?? paths.dataset,
-      ntFile: files.ntFile ?? paths.nt,
-      ntGzFile: files.ntGzFile ?? paths.ntGz,
-      edmXmlZipFile: files.edmXmlZipFile ?? paths.edmXmlZip,
-      descriptionFile: files.descriptionFile ?? paths.description,
+      datasetFile: files.datasetFile ?? paths.sourceDescription,
+      ntFile: files.ntFile ?? paths.getOutputFile('edm', 'n-triples').path,
+      ntGzFile:
+        files.ntGzFile ?? paths.getOutputFile('edm', 'n-triples', 'gzip').path,
+      edmXmlZipFile:
+        files.edmXmlZipFile ??
+        paths.getOutputFile('edm', 'rdf+xml', 'zip').path,
+      descriptionFile: files.descriptionFile ?? paths.outputDescription,
     });
   });
 
@@ -59,11 +62,11 @@ export async function describe({
     ntGzFile,
     edmXmlZipFile,
     id: pipeline,
-    overrides: pipelineConfig.dataset.description,
+    overrides: pipelineConfig.output.description.values,
     urls: {ntGz: url('ntGz'), edmXmlZip: url('edmXmlZip')},
     queryFiles: {
       baseDir: baseDir(),
-      overrideDirs: overrideDirs(pipelineConfig),
+      overrideDirs: [pipelineConfig.paths.pipelineDir],
       rootDir: applicationConfig.ROOT_DIR,
       baseUrl: applicationConfig.QUERY_FILES_BASE,
     },

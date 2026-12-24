@@ -14,12 +14,16 @@ This project is intentionally a thin consumer of `@lde/pipeline`. When something
 # The loda CLI (pipeline/src/cli/index.ts); without arguments it prints the usage of each subcommand
 npm run loda -- <command> [options]
 
-# Run a pipeline by its name in pipelines.yaml; dry-runs the S3 upload without --upload
+# Run a pipeline by the name of its directory under pipelines/; dry-runs the S3 upload without --upload
 # A data dump already in imports/ is used as is; --force downloads it again (also on transform)
 npm run loda -- run --pipeline <name> [--local] [--upload] [--force]
 
-# Run the tests (vitest)
-npm run pipeline:test
+# Run the tests (vitest); test:e2e runs the Docker-dependent ones
+npm test
+npm run test:e2e
+
+# Smoke-test the validation tool
+npm run validation-tool:test
 
 # Type-check
 npx tsc -p pipeline --noEmit
@@ -28,7 +32,7 @@ npx tsc -p pipeline --noEmit
 npm run lint
 ```
 
-Tests live next to the code as `*.test.ts`. The root `pipeline:*` scripts end in `--`, so that flags such as `--upload` reach the script instead of npm.
+Tests live next to the code as `*.test.ts`. The root workspace scripts end in `--`, so that flags such as `--upload` reach the script instead of npm.
 
 ## Architecture
 

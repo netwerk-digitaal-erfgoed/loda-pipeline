@@ -5,12 +5,11 @@ import {
   applicationConfig,
   getPipelineConfig,
   getPipelineConfigs,
-} from '../config.js';
+} from '../config/index.js';
 import logger from '../logger.js';
 import {
   baseDir,
   datasetOptions,
-  overrideDirs,
   provenanceDir,
   qleverOptions,
 } from './options.js';
@@ -29,8 +28,8 @@ export const command = new Command('check')
       ? [await getPipelineConfig(pipeline)]
       : await getPipelineConfigs();
     const results: CheckResult[] = [];
-    for (const {name, output} of pipelines) {
-      results.push(await checkOrFail(name, output.paths.dataset));
+    for (const {name, paths} of pipelines) {
+      results.push(await checkOrFail(name, paths.sourceDescription));
     }
     logger.debug({results}, 'Check results');
     if (outputFile) {
@@ -124,14 +123,11 @@ export async function check({
     qlever: qleverOptions(),
     provenanceDir: provenanceDir(),
     version: {
-      pipeline: {
-        dataset: pipelineConfig.dataset,
-        overrides: pipelineConfig.overrides,
-      },
-      configDirs: [baseDir(), ...overrideDirs(pipelineConfig)],
+      pipelineConfig,
+      configDirs: [baseDir(), pipelineConfig.paths.pipelineDir],
       rdf2edmImage: applicationConfig.RDF2EDM_IMAGE,
     },
-    overrideDirs: overrideDirs(pipelineConfig),
+    overrideDirs: [pipelineConfig.paths.pipelineDir],
     datasetFile,
   });
   if (result.status === 'skipped') {

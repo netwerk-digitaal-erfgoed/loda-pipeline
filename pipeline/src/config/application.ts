@@ -1,104 +1,6 @@
-import {readFile} from 'node:fs/promises';
+import {glob} from 'node:fs/promises';
 import path from 'node:path';
 import envSchema, {type JSONSchemaType} from 'env-schema';
-import filenamifyUrl from 'filenamify-url';
-import yaml from 'yaml';
-import * as z from 'zod';
-import {
-  type DistributionFile,
-  getDistributionFileName,
-} from './distribution.js';
-
-const PipelineConfig = z.object({
-  dataset: z
-    .object({
-      uri: z.url().describe('URI of the dataset in the dataset register'),
-      file: z
-        .string()
-        .optional()
-        .describe(
-          'Path to a local dataset description, relative to ROOT_DIR, used instead of the dataset register',
-        ),
-      description: z
-        .object({
-          title: z.string().optional().describe('Title of the output dataset'),
-          createdDate: z.iso
-            .date()
-            .optional()
-            .describe('Creation date of the output dataset'),
-          creator: z
-            .object({
-              uri: z.url().optional().describe('URI of the creator'),
-              name: z.string().optional().describe('Name of the creator'),
-            })
-            .optional()
-            .describe('Creator of the output dataset'),
-          language: z
-            .string()
-            .regex(/^[a-z]{2}$/)
-            .optional()
-            .describe('Two-letter language code of the output dataset'),
-        })
-        .optional()
-        .describe(
-          'Overrides for the output dataset description, which otherwise comes from the source dataset',
-        ),
-    })
-    .describe('The source dataset to transform'),
-  overrides: z
-    .array(z.string())
-    .optional()
-    .describe(
-      'Directories with query files that override the generic ones, relative to ROOT_DIR',
-    ),
-  maxResults: z
-    .number()
-    .optional()
-    .describe('Maximum number of selector results to process per stage'),
-});
-
-const PipelinesConfig = z.object({
-  pipelines: z.record(z.string(), PipelineConfig),
-});
-
-type NamelessPipelineConfig = z.infer<typeof PipelineConfig>;
-
-export type PipelineConfig = NamelessPipelineConfig & {
-  name: string;
-  output: OutputConfig;
-};
-
-export type OutputFile = 'dataset' | 'schemaAp' | 'nt' | DistributionFile;
-
-export interface OutputConfig {
-  dir: string;
-  files: Record<OutputFile, string>;
-  paths: Record<OutputFile, string>;
-}
-
-/** Mirrors `FileWriter.getFilename` of `@lde/pipeline`, without the extension. */
-export function getOutputBaseName(datasetUri: string): string {
-  return filenamifyUrl(new URL(datasetUri).toString(), {replacement: '-'});
-}
-
-export function createOutputConfig(
-  dir: string,
-  datasetUri: string,
-): OutputConfig {
-  const baseName = getOutputBaseName(datasetUri);
-  const files: Record<OutputFile, string> = {
-    dataset: `${baseName}.dataset.json`,
-    schemaAp: `${baseName}.nde-schema-ap.nt`,
-    nt: `${baseName}.nt`,
-    ntGz: getDistributionFileName(baseName, 'ntGz'),
-    edmXmlZip: getDistributionFileName(baseName, 'edmXmlZip'),
-    description: getDistributionFileName(baseName, 'description'),
-  };
-  const paths = Object.fromEntries(
-    Object.entries(files).map(([file, name]) => [file, path.join(dir, name)]),
-  ) as Record<OutputFile, string>;
-  return {dir, files, paths};
-}
 
 /**
  * Global application configurations, regardless of pipeline.
@@ -169,10 +71,11 @@ export interface ApplicationConfig {
   STAGE_MAX_CONCURRENCY: number;
 
   getPath(...relative: string[]): string;
+  glob(expression: string): Promise<string[]>;
 }
 
 const applicationConfigSchema: JSONSchemaType<
-  Omit<ApplicationConfig, 'getPath'>
+  Omit<ApplicationConfig, 'getPath' | 'glob'>
 > = {
   type: 'object',
   required: [],
@@ -230,7 +133,7 @@ const applicationConfigSchema: JSONSchemaType<
 };
 
 /** The application config, from the environment and the `.env` file in `envDir`. */
-export function readApplicationConfig(
+function readApplicationConfig(
   envDir = process.env.ROOT_DIR ?? process.cwd(),
 ): ApplicationConfig {
   const config = envSchema<Omit<ApplicationConfig, 'getPath'>>({
@@ -240,34 +143,11 @@ export function readApplicationConfig(
   return {
     ...config,
     getPath: (...relative: string[]) => path.join(config.ROOT_DIR, ...relative),
+    glob: async (expression: string) =>
+      (await Array.fromAsync(glob(expression, {cwd: config.ROOT_DIR}))).map(
+        match => path.join(config.ROOT_DIR, match),
+      ),
   };
 }
 
 export const applicationConfig = readApplicationConfig();
-
-const getConfigFilePath = () => applicationConfig.getPath('pipelines.yaml');
-
-export async function getPipelineConfigs(): Promise<PipelineConfig[]> {
-  const configPath = getConfigFilePath();
-  const configAll = await readFile(configPath, 'utf-8')
-    .then(yaml.parse)
-    .then(PipelinesConfig.parse);
-  return Object.entries(configAll.pipelines).map(([name, config]) => ({
-    name,
-    ...config,
-    output: createOutputConfig(
-      applicationConfig.getPath(applicationConfig.OUTPUT_DIR),
-      config.dataset.uri,
-    ),
-  }));
-}
-
-export async function getPipelineConfig(name: string): Promise<PipelineConfig> {
-  const config = (await getPipelineConfigs()).find(
-    config => config.name === name,
-  );
-  if (!config) {
-    throw Error(`No pipeline config was found by the name ${name}`);
-  }
-  return config;
-}
